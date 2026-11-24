@@ -8,6 +8,7 @@ const bundledDir = fileURLToPath(new URL('../pe/', import.meta.url));
 const dataDir = path.resolve(process.env.DATA_DIR || fileURLToPath(new URL('../data/', import.meta.url)));
 const uploadsDir = path.join(dataDir, 'uploads');
 const indexDir = path.join(dataDir, 'index');
+const analysisBudgetPath = path.join(dataDir, 'analysis-budget.json');
 const bundledPrograms = JSON.parse(await readFile(path.join(bundledDir, 'catalog.json'), 'utf8'));
 
 async function readJson(file) {
@@ -27,6 +28,23 @@ async function writeJson(file, value) {
   } finally {
     await unlink(temporary).catch(() => {});
   }
+}
+
+let budgetQueue = Promise.resolve();
+
+export function reserveAnalysisCall(limit) {
+  const reservation = budgetQueue.then(async () => {
+    await mkdir(dataDir, { recursive: true });
+    const now = Date.now();
+    const cutoff = now - 24 * 60 * 60_000;
+    const calls = (await readJson(analysisBudgetPath) ?? []).filter((timestamp) => timestamp > cutoff);
+    if (calls.length >= limit) {
+      throw new ApiError(429, 'Se alcanzó el límite de análisis con IA de las últimas 24 horas. Puedes seguir buscando fragmentos.');
+    }
+    await writeJson(analysisBudgetPath, [...calls, now]);
+  });
+  budgetQueue = reservation.catch(() => {});
+  return reservation;
 }
 
 export function publicProgram({ file, ...program }) {
@@ -85,7 +103,7 @@ export async function programPages(program) {
   return activeIndexes.get(program.id);
 }
 
-export function addProgram(buffer, { party, abbreviation, title }) {
+export function addProgram(buffer, { party, abbreviation, title, year }) {
   return enqueueExtraction(async () => {
     await mkdir(uploadsDir, { recursive: true });
     const id = createHash('sha256').update(buffer).digest('hex');
@@ -94,7 +112,7 @@ export function addProgram(buffer, { party, abbreviation, title }) {
     if (await readJson(recordPath)) throw new ApiError(409, 'Este PDF ya está en el catálogo.');
 
     const { pageCount, pages } = await extractPdf(buffer);
-    const program = { id, file, party, abbreviation, title, pageCount, color: 'slate', addedAt: new Date().toISOString() };
+    const program = { id, file, party, abbreviation, title, year, pageCount, color: 'slate', addedAt: new Date().toISOString() };
     await writeFile(pdfPath(program), buffer);
     try {
       await writeJson(recordPath, { program, pages });

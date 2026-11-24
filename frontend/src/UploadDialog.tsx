@@ -54,7 +54,12 @@ export function UploadDialog({ dialog, onAdded }: {
             <label className="field-label">Partido<input className="input mt-2" name="party" maxLength={100} required /></label>
             <label className="field-label">Siglas<input className="input mt-2" name="abbreviation" maxLength={12} required /></label>
           </div>
-          <label className="field-label">Título del programa<input className="input mt-2" name="title" maxLength={140} required /></label>
+          <div className="grid grid-cols-[1fr_7rem] gap-3">
+            <label className="field-label">Título del programa<input className="input mt-2" name="title" maxLength={140} required /></label>
+            <label className="field-label">Año del programa
+              <input className="input mt-2" name="year" inputMode="numeric" pattern="[1-9][0-9]{3}" maxLength={4} required />
+            </label>
+          </div>
           <label className="file-field">
             <FileUp size={24} aria-hidden="true" />
             <span>{fileName || 'Selecciona un PDF'}</span>

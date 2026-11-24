@@ -5,6 +5,7 @@
     "abbreviation": "PP",
     "title": "Reconstrucción nacional",
     "file": "ppPE.pdf",
+    "year": 2026,
     "pageCount": 64,
     "color": "blue"
   },
@@ -14,6 +15,7 @@
     "abbreviation": "PSOE",
     "title": "La fuerza de seguir avanzando",
     "file": "psoePE.pdf",
+    "year": 2026,
     "pageCount": 114,
     "color": "red"
   },
@@ -23,6 +25,7 @@
     "abbreviation": "VOX",
     "title": "Es sentido común",
     "file": "pePE.pdf",
+    "year": 2026,
     "pageCount": 66,
     "color": "green"
   },
@@ -32,6 +35,7 @@
     "abbreviation": "FA",
     "title": "Un programa como una casa",
     "file": "frenteAmplioPE.pdf",
+    "year": 2026,
     "pageCount": 158,
     "color": "orange"
   }
