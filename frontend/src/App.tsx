@@ -1,11 +1,19 @@
-import { BookOpen, CheckCircle2, Columns2, FileText, ListChecks, Search, ShieldCheck, Upload, Vote } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronDown, Columns2, FileText, ListChecks, Search, ShieldCheck, Upload, Vote } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { errorMessage, pdfUrl, request } from './api';
+import { errorMessage, pdfUrl, programYear, request } from './api';
 import type { Catalog, Program } from './api';
 import { ComparisonPanel } from './ComparisonPanel';
 import { UploadDialog } from './UploadDialog';
 
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
+const spanishCollation = new Intl.Collator('es', { sensitivity: 'base' });
+const congress2023Source = 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2023-18907';
+// Totales estatales por candidatura publicados en el BOE. PSC-PSOE figura por separado.
+const congress2023Votes = new Map([
+  ['pp', 8_160_837],
+  ['psoe', 6_600_383],
+  ['vox', 3_057_000],
+]);
 
 export function App() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -13,6 +21,7 @@ export function App() {
   const [catalogError, setCatalogError] = useState('');
   const [retry, setRetry] = useState(0);
   const [search, setSearch] = useState('');
+  const [order, setOrder] = useState<'congress-2023' | 'alphabetical'>('congress-2023');
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [announcement, setAnnouncement] = useState('');
@@ -25,7 +34,15 @@ export function App() {
     return () => controller.abort();
   }, [retry]);
 
-  const programs = catalog?.programs ?? [];
+  const programs = [...(catalog?.programs ?? [])].sort((a, b) => {
+    const voteDifference = order === 'congress-2023'
+      ? (congress2023Votes.get(b.id) ?? -1) - (congress2023Votes.get(a.id) ?? -1)
+      : 0;
+    return voteDifference ||
+      spanishCollation.compare(a.party, b.party) ||
+      spanishCollation.compare(a.title, b.title) ||
+      spanishCollation.compare(a.id, b.id);
+  });
   const query = fold(search.trim());
   const matches = programs.filter(({ party, abbreviation, title }) => fold(`${party} ${abbreviation} ${title}`).includes(query));
 
@@ -38,7 +55,7 @@ export function App() {
   function added(program: Program) {
     setCatalog((current) => current && {
       ...current,
-      programs: [...current.programs.filter(({ addedAt }) => !addedAt), program, ...current.programs.filter(({ addedAt }) => addedAt)],
+      programs: [...current.programs, program],
     });
     setSearch('');
     setAnnouncement(`Se añadió «${program.title}» al catálogo.`);
@@ -70,7 +87,7 @@ export function App() {
               <a className="button button-secondary" href="#comparar"><Columns2 size={18} aria-hidden="true" /> Comparar propuestas</a>
             </div>
           </div>
-          <img className="hero-image" src="/urna-electoral.webp" alt="" width="1100" height="733" fetchPriority="high" />
+          <img className="hero-image" src="/urna-electoral-vibrante.webp" alt="" width="1100" height="733" fetchPriority="high" />
         </section>
 
         <section id="programas" aria-labelledby="program-title" className="catalog-section">
@@ -79,11 +96,24 @@ export function App() {
               <h2 className="section-title" id="program-title">Programas electorales</h2>
               <p className="muted mt-1">Documentos de la colección inicial y del catálogo compartido.</p>
             </div>
-            <label className="search-field">
-              <Search size={19} aria-hidden="true" />
-              <input type="search" placeholder="Buscar un partido o programa" aria-label="Buscar un partido o programa"
-                value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
-            </label>
+            <div className="catalog-controls">
+              <label className="search-field">
+                <Search size={19} aria-hidden="true" />
+                <input type="search" placeholder="Buscar un partido o programa" aria-label="Buscar un partido o programa"
+                  value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
+              </label>
+              <label className="field-label grid gap-1">
+                Ordenar por
+                <span className="relative">
+                  <select className="input catalog-order" value={order}
+                    onChange={(event) => setOrder(event.currentTarget.value === 'alphabetical' ? 'alphabetical' : 'congress-2023')}>
+                    <option value="congress-2023">Votos al Congreso (2023)</option>
+                    <option value="alphabetical">Nombre de la formación (A–Z)</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute inset-y-0 right-3 my-auto" size={17} aria-hidden="true" />
+                </span>
+              </label>
+            </div>
           </div>
           {announcement && <p role="status" className="notice notice-success mt-5"><CheckCircle2 size={18} />{announcement}</p>}
           {catalogError && <div role="alert" className="notice notice-error mt-5">
@@ -98,6 +128,16 @@ export function App() {
                   checked={selected.includes(program.id)} disabled={busy || (selected.length >= 4 && !selected.includes(program.id))}
                   onToggle={() => toggle(program.id)} />)}
               </div> : <p className="empty-state">No hay programas que coincidan con la búsqueda.</p>}
+              <footer className="muted mt-4 border-t border-[var(--line)] pt-3 text-sm" aria-live="polite">
+                {order === 'congress-2023' ? (
+                  <p>
+                    El orden inicial sigue el <strong className="text-[var(--surface-light)]">total estatal de votos al Congreso del 23 de julio de 2023</strong>, de mayor a menor. Los programas sin un resultado asociado aparecen después, en orden alfabético.{' '}
+                    <a className="text-link" href={congress2023Source} target="_blank" rel="noreferrer">Resultados oficiales en el BOE</a>
+                  </p>
+                ) : (
+                  <p>Los programas se muestran en <strong className="text-[var(--surface-light)]">orden alfabético por el nombre completo de la formación</strong>. Si una formación tiene varios programas, se ordenan por título.</p>
+                )}
+              </footer>
               {selected.length > 0 && <div className="flex justify-end mt-4">
                 <a href="#comparar" className="button button-secondary"><Columns2 size={18} aria-hidden="true" />
                   Consultar selección ({selected.length})
@@ -113,9 +153,9 @@ export function App() {
         <section id="metodologia" className="method-section" aria-labelledby="method-title">
           <h2 className="section-title" id="method-title">Metodología</h2>
           <div className="grid gap-6 mt-6 md:grid-cols-3">
-            <MethodItem icon={FileText} title="Documentos de origen">La colección inicial procede de los PDF aportados al proyecto. Cada ficha enlaza al archivo original.</MethodItem>
+            <MethodItem icon={FileText} title="Documentos de origen">La colección inicial procede de los PDF aportados al proyecto. Cada ficha indica el año de su edición y enlaza al archivo original.</MethodItem>
             <MethodItem icon={ListChecks} title="Búsqueda por tema">La búsqueda ordena los fragmentos por coincidencias con el tema y muestra la página del PDF.</MethodItem>
-            <MethodItem icon={ShieldCheck} title="Análisis con referencias">Cuando está habilitada, la IA resume los fragmentos recuperados. Cada propuesta incluye una cita que puedes cotejar en el PDF.</MethodItem>
+            <MethodItem icon={ShieldCheck} title="Propuestas con referencias">La IA selecciona hasta tres citas de medidas explícitas por programa. Cada cita se comprueba con el texto extraído y enlaza a la página del PDF original.</MethodItem>
           </div>
         </section>
       </main>
@@ -140,11 +180,11 @@ function ProgramCard({ program, checked, disabled, onToggle }: {
 }) {
   return <article className="program-card" data-selected={checked}>
     <div className="flex items-center justify-between gap-3">
-      <span className={`party-mark ${program.color}`}>{program.abbreviation}</span>
+      <span className="party-mark">{program.abbreviation}</span>
       <span className="file-meta"><FileText size={15} aria-hidden="true" /> {program.pageCount} págs.</span>
     </div>
     <h3>{program.party}</h3>
-    <p className="program-title">{program.title}</p>
+    <p className="program-title">{program.title}<span className="mt-1 block text-sm">{programYear(program)}</span></p>
     <div className="card-footer">
       <a href={pdfUrl(program.id)} target="_blank" rel="noreferrer" className="text-link"
         aria-label={`Ver PDF de ${program.party}`}>Ver PDF</a>

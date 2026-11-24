@@ -3,7 +3,8 @@ import cors from 'cors';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
-import { analysisAvailable, comparePrograms } from './compare.js';
+import { analysisAvailable } from './analysis.js';
+import { comparePrograms } from './compare.js';
 import { ApiError, maxFileSize } from './pdf.js';
 import { addProgram, listPrograms, pdfPath, publicProgram } from './store.js';
 
@@ -22,7 +23,7 @@ app.use((req, res, next) => {
   next();
 });
 
-const upload = multer({ limits: { fileSize: maxFileSize, files: 1, fields: 3, fieldSize: 512 } });
+const upload = multer({ limits: { fileSize: maxFileSize, files: 1, fields: 4, fieldSize: 512 } });
 
 function throttle(limit, minutes, options = {}) {
   return rateLimit({
@@ -35,9 +36,7 @@ function throttle(limit, minutes, options = {}) {
   });
 }
 
-const analysisOnly = (req) => req.body?.mode !== 'analysis';
-const perClientAnalysisLimit = throttle(5, 15, { skip: analysisOnly });
-const totalAnalysisLimit = throttle(30, 60, { skip: analysisOnly, keyGenerator: () => 'all-analysis' });
+const perClientAnalysisLimit = throttle(5, 15, { skip: (req) => req.body?.mode !== 'analysis' });
 
 function field(value, label, max, min = 1) {
   if (typeof value !== 'string' || value.trim().length < min || value.trim().length > max) {
@@ -67,15 +66,20 @@ function requireUploads(req, res, next) {
 
 app.post('/api/programs', requireUploads, throttle(8, 15), upload.single('pdf'), async (req, res) => {
   if (!req.file) throw new ApiError(400, 'Selecciona un archivo PDF.');
+  const year = typeof req.body.year === 'string' ? req.body.year.trim() : '';
+  if (!/^[1-9][0-9]{3}$/.test(year)) {
+    throw new ApiError(400, 'Indica el año del programa con cuatro cifras.');
+  }
   const program = await addProgram(req.file.buffer, {
     party: field(req.body.party, 'partido', 100),
     abbreviation: field(req.body.abbreviation, 'siglas', 12).toUpperCase(),
     title: field(req.body.title, 'título', 140),
+    year: Number(year),
   });
   res.status(201).json({ program: publicProgram(program) });
 });
 
-app.post('/api/compare', throttle(30, 5), perClientAnalysisLimit, totalAnalysisLimit, async (req, res) => {
+app.post('/api/compare', throttle(30, 5), perClientAnalysisLimit, async (req, res) => {
   const { programIds, topic: inputTopic, mode = 'excerpts' } = req.body ?? {};
   const topic = field(inputTopic, 'tema', 80, 2);
   if (!Array.isArray(programIds) || programIds.length < 1 || programIds.length > 4 ||
@@ -84,7 +88,7 @@ app.post('/api/compare', throttle(30, 5), perClientAnalysisLimit, totalAnalysisL
   }
   if (!['analysis', 'excerpts'].includes(mode)) throw new ApiError(400, 'Modo de consulta inválido.');
   if (mode === 'analysis' && !analysisAvailable) {
-    throw new ApiError(503, 'El análisis con IA requiere configurar OpenAI en el servidor.');
+    throw new ApiError(503, 'El análisis con IA está desactivado en el servidor.');
   }
 
   const catalog = await listPrograms();

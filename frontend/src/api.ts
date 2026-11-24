@@ -3,8 +3,8 @@ export type Program = {
   party: string;
   abbreviation: string;
   title: string;
+  year?: number;
   pageCount: number;
-  color: 'blue' | 'red' | 'green' | 'orange' | 'slate';
   addedAt?: string;
 };
 
@@ -33,6 +33,10 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function pdfUrl(id: string, page?: number) {
   return `${apiOrigin}/api/programs/${encodeURIComponent(id)}/pdf${page ? `#page=${page}` : ''}`;
+}
+
+export function programYear(program: Program) {
+  return program.year ? `Programa de ${program.year}` : 'Año del programa sin identificar';
 }
 
 export function errorMessage(error: unknown) {
