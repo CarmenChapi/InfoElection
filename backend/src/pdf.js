@@ -7,8 +7,6 @@ export class ApiError extends Error {
   }
 }
 
-export const maxFileSize = 20 * 1024 * 1024;
-
 export async function extractPdf(buffer) {
   if (buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
     throw new ApiError(415, 'El archivo debe ser un PDF válido.');

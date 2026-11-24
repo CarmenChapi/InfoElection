@@ -17,5 +17,3 @@ services:
         value: gpt-4.1-mini
       - key: TRUST_PROXY
         value: '1'
-      - key: ALLOW_UPLOADS
-        value: 'false'
