@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: infoelection-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev --workspace backend
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGIN
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4.1-mini
+      - key: TRUST_PROXY
+        value: '1'
+      - key: ALLOW_UPLOADS
+        value: 'false'

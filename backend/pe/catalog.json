@@ -1,0 +1,38 @@
+[
+  {
+    "id": "pp",
+    "party": "Partido Popular",
+    "abbreviation": "PP",
+    "title": "Reconstrucción nacional",
+    "file": "ppPE.pdf",
+    "pageCount": 64,
+    "color": "blue"
+  },
+  {
+    "id": "psoe",
+    "party": "Partido Socialista Obrero Español",
+    "abbreviation": "PSOE",
+    "title": "La fuerza de seguir avanzando",
+    "file": "psoePE.pdf",
+    "pageCount": 114,
+    "color": "red"
+  },
+  {
+    "id": "vox",
+    "party": "Vox",
+    "abbreviation": "VOX",
+    "title": "Es sentido común",
+    "file": "pePE.pdf",
+    "pageCount": 66,
+    "color": "green"
+  },
+  {
+    "id": "frente-amplio",
+    "party": "Frente Amplio",
+    "abbreviation": "FA",
+    "title": "Un programa como una casa",
+    "file": "frenteAmplioPE.pdf",
+    "pageCount": 158,
+    "color": "orange"
+  }
+]

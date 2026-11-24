@@ -1,0 +1,43 @@
+export type Program = {
+  id: string;
+  party: string;
+  abbreviation: string;
+  title: string;
+  pageCount: number;
+  color: 'blue' | 'red' | 'green' | 'orange' | 'slate';
+  addedAt?: string;
+};
+
+export type Catalog = { programs: Program[]; analysisAvailable: boolean; uploadsEnabled: boolean };
+export type Mode = 'analysis' | 'excerpts';
+export type Comparison = {
+  topic: string;
+  mode: Mode;
+  programs: Array<{
+    program: Program;
+    excerpts: Array<{ page: number; text: string }>;
+    proposals: Array<{ page: number; text: string; evidence: string }>;
+  }>;
+};
+
+const apiOrigin = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${apiOrigin}/api${path}`, init);
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    throw new Error(data?.error || 'No se pudo conectar con InfoElection. Inténtalo de nuevo.');
+  }
+  return data as T;
+}
+
+export function pdfUrl(id: string, page?: number) {
+  return `${apiOrigin}/api/programs/${encodeURIComponent(id)}/pdf${page ? `#page=${page}` : ''}`;
+}
+
+export function errorMessage(error: unknown) {
+  if (!(error instanceof Error) || error instanceof TypeError) {
+    return 'No se pudo conectar con InfoElection. Inténtalo de nuevo.';
+  }
+  return error.message;
+}
