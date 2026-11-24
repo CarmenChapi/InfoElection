@@ -1,9 +1,8 @@
-import { BookOpen, CheckCircle2, ChevronDown, Columns2, FileText, ListChecks, Search, ShieldCheck, Upload, Vote } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { BookOpen, ChevronDown, Columns2, FileText, ListChecks, Search, ShieldCheck, Vote } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { errorMessage, pdfUrl, programYear, request } from './api';
 import type { Catalog, Program } from './api';
 import { ComparisonPanel } from './ComparisonPanel';
-import { UploadDialog } from './UploadDialog';
 
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
 const spanishCollation = new Intl.Collator('es', { sensitivity: 'base' });
@@ -16,7 +15,6 @@ const congress2023Votes = new Map([
 ]);
 
 export function App() {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catalogError, setCatalogError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -24,7 +22,6 @@ export function App() {
   const [order, setOrder] = useState<'congress-2023' | 'alphabetical'>('congress-2023');
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [announcement, setAnnouncement] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -52,16 +49,6 @@ export function App() {
       : current.length < 4 ? [...current, id] : current);
   }
 
-  function added(program: Program) {
-    setCatalog((current) => current && {
-      ...current,
-      programs: [...current.programs, program],
-    });
-    setSearch('');
-    setAnnouncement(`Se añadió «${program.title}» al catálogo.`);
-    window.location.hash = 'programas';
-  }
-
   return (
     <>
       <a href="#contenido" className="skip-link">Saltar al contenido</a>
@@ -71,8 +58,6 @@ export function App() {
           <nav aria-label="Navegación principal" className="primary-nav">
             <a href="#programas">Programas</a><a href="#comparar">Comparar</a><a href="#metodologia">Metodología</a>
           </nav>
-          {catalog?.uploadsEnabled && <button className="button button-secondary header-upload" type="button"
-            onClick={() => dialog.current?.showModal()}><Upload size={18} aria-hidden="true" /> Subir programa</button>}
         </div>
       </header>
 
@@ -94,7 +79,7 @@ export function App() {
           <div className="catalog-heading">
             <div>
               <h2 className="section-title" id="program-title">Programas electorales</h2>
-              <p className="muted mt-1">Documentos de la colección inicial y del catálogo compartido.</p>
+              <p className="muted mt-1">Programas disponibles del 29N de 2026.</p>
             </div>
             <div className="catalog-controls">
               <label className="search-field">
@@ -115,7 +100,6 @@ export function App() {
               </label>
             </div>
           </div>
-          {announcement && <p role="status" className="notice notice-success mt-5"><CheckCircle2 size={18} />{announcement}</p>}
           {catalogError && <div role="alert" className="notice notice-error mt-5">
             {catalogError} <button type="button" className="text-link" onClick={() => { setCatalogError(''); setRetry(retry + 1); }}>Reintentar</button>
           </div>}
@@ -153,7 +137,7 @@ export function App() {
         <section id="metodologia" className="method-section" aria-labelledby="method-title">
           <h2 className="section-title" id="method-title">Metodología</h2>
           <div className="grid gap-6 mt-6 md:grid-cols-3">
-            <MethodItem icon={FileText} title="Documentos de origen">La colección inicial procede de los PDF aportados al proyecto. Cada ficha indica el año de su edición y enlaza al archivo original.</MethodItem>
+            <MethodItem icon={FileText} title="Documentos de origen">El catálogo reúne los PDF del 29N aportados al proyecto. Cada ficha indica el año de su edición y enlaza al archivo original.</MethodItem>
             <MethodItem icon={ListChecks} title="Búsqueda por tema">La búsqueda ordena los fragmentos por coincidencias con el tema y muestra la página del PDF.</MethodItem>
             <MethodItem icon={ShieldCheck} title="Propuestas con referencias">La IA selecciona hasta tres citas de medidas explícitas por programa. Cada cita se comprueba con el texto extraído y enlaza a la página del PDF original.</MethodItem>
           </div>
@@ -163,7 +147,6 @@ export function App() {
       <footer className="site-footer">
         <div className="shell flex flex-wrap justify-between items-center gap-5"><Brand /><a className="text-link" href="#inicio">Volver al inicio</a></div>
       </footer>
-      {catalog?.uploadsEnabled && <UploadDialog dialog={dialog} onAdded={added} />}
     </>
   );
 }

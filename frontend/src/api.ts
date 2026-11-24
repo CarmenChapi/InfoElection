@@ -5,10 +5,9 @@ export type Program = {
   title: string;
   year?: number;
   pageCount: number;
-  addedAt?: string;
 };
 
-export type Catalog = { programs: Program[]; analysisAvailable: boolean; uploadsEnabled: boolean };
+export type Catalog = { programs: Program[]; analysisAvailable: boolean };
 export type Mode = 'analysis' | 'excerpts';
 export type Comparison = {
   topic: string;
