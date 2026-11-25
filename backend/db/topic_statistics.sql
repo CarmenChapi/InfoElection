@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS topic_statistics (
+    topic VARCHAR(100) PRIMARY KEY,
+    total_searches INTEGER NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

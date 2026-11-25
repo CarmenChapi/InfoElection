@@ -110,6 +110,7 @@ section[id] { scroll-margin-top: 1.5rem; }
 .comparison-form .input { max-width: 37rem; display: block; }
 .choice, .topic-chip { border: 1px solid var(--muted); border-radius: .52rem; padding: .3rem .58rem; color: var(--muted-on-dark); background: var(--surface); font-size: .875rem; font-weight: 750; }
 .choice { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+.topic-chip { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
 .choice:has(:checked), .topic-chip[aria-pressed='true'] { background: var(--secondary-tint); border-color: var(--secondary); color: var(--secondary); }
 .choice:has(:disabled) { opacity: .65; cursor: not-allowed; }
 .topic-chip[aria-pressed='false']:hover:not(:disabled) { background: var(--page); }
