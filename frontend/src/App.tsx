@@ -1,10 +1,9 @@
-import { BookOpen, ChevronDown, Columns2, FileText, ListChecks, Search, ShieldCheck, Vote } from 'lucide-react';
+import { BookOpen, ChevronDown, Columns2, FileText, ListChecks, ShieldCheck, Vote } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { errorMessage, pdfUrl, programYear, request } from './api';
 import type { Catalog, Program } from './api';
 import { ComparisonPanel } from './ComparisonPanel';
 
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
 const spanishCollation = new Intl.Collator('es', { sensitivity: 'base' });
 const congress2023Source = 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2023-18907';
 // Totales estatales por candidatura publicados en el BOE. PSC-PSOE figura por separado.
@@ -18,7 +17,6 @@ export function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catalogError, setCatalogError] = useState('');
   const [retry, setRetry] = useState(0);
-  const [search, setSearch] = useState('');
   const [order, setOrder] = useState<'congress-2023' | 'alphabetical'>('congress-2023');
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -26,7 +24,11 @@ export function App() {
   useEffect(() => {
     const controller = new AbortController();
     request<Catalog>('/programs', { signal: controller.signal })
-      .then(setCatalog)
+      .then((loadedCatalog) => {
+        if (controller.signal.aborted) return;
+        setCatalog(loadedCatalog);
+        setSelected(loadedCatalog.programs.slice(0, 4).map(({ id }) => id));
+      })
       .catch((error) => { if (!controller.signal.aborted) setCatalogError(errorMessage(error)); });
     return () => controller.abort();
   }, [retry]);
@@ -40,9 +42,6 @@ export function App() {
       spanishCollation.compare(a.title, b.title) ||
       spanishCollation.compare(a.id, b.id);
   });
-  const query = fold(search.trim());
-  const matches = programs.filter(({ party, abbreviation, title }) => fold(`${party} ${abbreviation} ${title}`).includes(query));
-
   function toggle(id: string) {
     setSelected((current) => current.includes(id)
       ? current.filter((selection) => selection !== id)
@@ -64,7 +63,7 @@ export function App() {
       <main id="contenido" className="shell main-layout">
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <p className="eyebrow">España <span aria-hidden="true">·</span> Archivo electoral</p>
+            <p className="eyebrow">Elecciones generales <span aria-hidden="true">·</span> <time className="whitespace-nowrap" dateTime="2026-11-29">29N de 2026</time></p>
             <h1 id="hero-title">Las propuestas,<br /> <span>en claro.</span></h1>
             <p className="hero-description">Explora los programas electorales y contrasta sus propuestas con referencias al documento original.</p>
             <div className="hero-actions">
@@ -81,24 +80,17 @@ export function App() {
               <h2 className="section-title" id="program-title">Programas electorales</h2>
               <p className="muted mt-1">Programas disponibles del 29N de 2026.</p>
             </div>
-            <div className="catalog-controls">
-              <label className="search-field">
-                <Search size={19} aria-hidden="true" />
-                <input type="search" placeholder="Buscar un partido o programa" aria-label="Buscar un partido o programa"
-                  value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
-              </label>
-              <label className="field-label grid gap-1">
-                Ordenar por
-                <span className="relative">
-                  <select className="input catalog-order" value={order}
-                    onChange={(event) => setOrder(event.currentTarget.value === 'alphabetical' ? 'alphabetical' : 'congress-2023')}>
-                    <option value="congress-2023">Votos al Congreso (2023)</option>
-                    <option value="alphabetical">Nombre de la formación (A–Z)</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute inset-y-0 right-3 my-auto" size={17} aria-hidden="true" />
-                </span>
-              </label>
-            </div>
+            <label className="field-label grid gap-1">
+              Ordenar por
+              <span className="relative">
+                <select className="input catalog-order" value={order}
+                  onChange={(event) => setOrder(event.currentTarget.value === 'alphabetical' ? 'alphabetical' : 'congress-2023')}>
+                  <option value="congress-2023">Votos al Congreso (2023)</option>
+                  <option value="alphabetical">Nombre de la formación (A–Z)</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute inset-y-0 right-3 my-auto" size={17} aria-hidden="true" />
+              </span>
+            </label>
           </div>
           {catalogError && <div role="alert" className="notice notice-error mt-5">
             {catalogError} <button type="button" className="text-link" onClick={() => { setCatalogError(''); setRetry(retry + 1); }}>Reintentar</button>
@@ -106,12 +98,11 @@ export function App() {
           {!catalog && !catalogError && <p className="muted mt-5" role="status">Cargando programas…</p>}
           {catalog && (
             <>
-              <p className="catalog-count" aria-live="polite">{matches.length} {matches.length === 1 ? 'programa' : 'programas'}</p>
-              {matches.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {matches.map((program) => <ProgramCard program={program} key={program.id}
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {programs.map((program) => <ProgramCard program={program} key={program.id}
                   checked={selected.includes(program.id)} disabled={busy || (selected.length >= 4 && !selected.includes(program.id))}
                   onToggle={() => toggle(program.id)} />)}
-              </div> : <p className="empty-state">No hay programas que coincidan con la búsqueda.</p>}
+              </div>
               <footer className="muted mt-4 border-t border-[var(--line)] pt-3 text-sm" aria-live="polite">
                 {order === 'congress-2023' ? (
                   <p>
