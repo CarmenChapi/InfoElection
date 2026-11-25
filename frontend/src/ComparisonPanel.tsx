@@ -4,7 +4,8 @@ import type { FormEvent } from 'react';
 import { errorMessage, pdfUrl, programYear, request } from './api';
 import type { Comparison, Mode, Program } from './api';
 
-const topics = ['Vivienda', 'Sanidad', 'Educación', 'Empleo', 'Medio ambiente', 'Pensiones'];
+const suggestedTopics = ['Vivienda', 'Sanidad', 'Educación'];
+const popularTopicLimit = 3;
 
 export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, analysisAvailable }: {
   programs: Program[];
@@ -18,11 +19,28 @@ export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, ana
   const [result, setResult] = useState<Comparison | null>(null);
   const [error, setError] = useState('');
   const [currentMode, setCurrentMode] = useState<Mode>('excerpts');
+  const [popularTopics, setPopularTopics] = useState<string[]>([]);
+  const [statisticsRevision, setStatisticsRevision] = useState(0);
   const ready = selected.length > 0 && topic.trim().length >= 2;
+  const normalizedTopic = topic.trim().replace(/\s+/gu, ' ').toLocaleLowerCase('es').normalize('NFC');
+  const displayedTopics = popularTopics.length ? popularTopics : suggestedTopics;
   const resultsById = new Map(result?.programs.map((entry) => [entry.program.id, entry]));
   const orderedResults = programs.map(({ id }) => resultsById.get(id)).filter((entry) => entry !== undefined);
 
   useEffect(() => { setError(''); setResult(null); }, [selected, topic]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    request<{ topics: { topic: string }[] }>(`/statistics/topics/top?limit=${popularTopicLimit}`, {
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then(({ topics }) => {
+        if (!controller.signal.aborted) setPopularTopics(topics.slice(0, popularTopicLimit).map(({ topic }) => topic));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [statisticsRevision]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,6 +59,7 @@ export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, ana
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ programIds, topic, mode }),
       }));
+      setStatisticsRevision((revision) => revision + 1);
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {
@@ -76,9 +95,14 @@ export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, ana
             <label htmlFor="topic" className="field-label">Tema de consulta</label>
             <input id="topic" className="input mt-2" placeholder="Por ejemplo, alquiler de vivienda" value={topic}
               onChange={(event) => setTopic(event.currentTarget.value)} required minLength={2} maxLength={80} />
-            <div className="flex flex-wrap gap-2 mt-3" aria-label="Temas sugeridos">
-              {topics.map((name) => <button type="button" className="topic-chip" aria-pressed={topic === name}
-                onClick={() => setTopic(name)} key={name}>{name}</button>)}
+            <div className="mt-3">
+              <p id="suggested-topics-label" className="field-label">
+                {popularTopics.length ? 'Temas más consultados' : 'Temas sugeridos'}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="suggested-topics-label">
+                {displayedTopics.map((name) => <button type="button" className="topic-chip"
+                  aria-pressed={normalizedTopic === name.toLocaleLowerCase('es')} onClick={() => setTopic(name)} key={name}>{name}</button>)}
+              </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">

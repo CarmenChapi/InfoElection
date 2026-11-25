@@ -6,6 +6,7 @@ import { analysisAvailable } from './analysis.js';
 import { comparePrograms } from './compare.js';
 import { ApiError } from './pdf.js';
 import { listPrograms, pdfPath, publicProgram } from './store.js';
+import { listTopicStatistics, recordTopicSearch } from './topic-statistics.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -55,6 +56,18 @@ app.get('/api/programs/:id/pdf', (req, res) => {
   res.sendFile(pdfPath(program));
 });
 
+app.get('/api/statistics/topics', async (req, res) => {
+  res.json({ topics: await listTopicStatistics() });
+});
+
+app.get('/api/statistics/topics/top', async (req, res) => {
+  const { limit = '5' } = req.query;
+  if (typeof limit !== 'string' || !/^[1-5]$/.test(limit)) {
+    throw new ApiError(400, 'El parámetro «limit» debe ser un entero entre 1 y 5.');
+  }
+  res.json({ topics: await listTopicStatistics(Number(limit)) });
+});
+
 app.post('/api/compare', throttle(30, 5), perClientAnalysisLimit, async (req, res) => {
   const { programIds, topic: inputTopic, mode = 'excerpts' } = req.body ?? {};
   const topic = field(inputTopic, 'tema', 80, 2);
@@ -71,7 +84,9 @@ app.post('/api/compare', throttle(30, 5), perClientAnalysisLimit, async (req, re
   const programs = programIds.map((id) => catalog.find((program) => program.id === id));
   if (programs.some((program) => !program)) throw new ApiError(404, 'No se encontró uno de los programas.');
 
-  res.json(await comparePrograms(programs, topic, mode));
+  const result = await comparePrograms(programs, topic, mode);
+  await recordTopicSearch(topic);
+  res.json(result);
 });
 
 app.use((req, res) => {
@@ -87,11 +102,11 @@ app.use((error, req, res, next) => {
   res.status(500).json({ error: 'El servidor no pudo completar la solicitud.' });
 });
 
-app.listen(port, process.env.HOST || (production ? '0.0.0.0' : '127.0.0.1'), (error) => {
+const server = app.listen(port, process.env.HOST || (production ? '0.0.0.0' : '127.0.0.1'), (error) => {
   if (error) {
     console.error('InfoElection API could not start:', error.message);
     process.exitCode = 1;
   } else {
-    console.log(`InfoElection API listening on port ${port}`);
+    console.log(`InfoElection API listening on port ${server.address().port}`);
   }
 });
