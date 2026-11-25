@@ -54,7 +54,7 @@ export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, ana
         <div className="section-heading-icon"><Columns2 size={22} aria-hidden="true" /></div>
         <div>
           <h2 className="section-title" id="compare-title">Comparar propuestas</h2>
-          <p className="muted mt-1">Elige hasta cuatro programas y consulta qué plantean sobre un tema.</p>
+          <p className="muted mt-1">Elige un tema y desmarca los programas que quieras excluir.</p>
         </div>
       </div>
       <form onSubmit={submit} className="comparison-form mt-6">
