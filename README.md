@@ -23,6 +23,20 @@ Cada programa se analiza con el mismo criterio y puede aportar hasta tres citas 
 
 Se permiten hasta cinco solicitudes de análisis por dirección IP cada 15 minutos. `OPENAI_DAILY_REQUEST_LIMIT` limita las llamadas efectivas a OpenAI a 30 en las últimas 24 horas por defecto. El valor `0` desactiva el análisis. Una búsqueda sin fragmentos coincidentes evita la llamada, y las solicitudes de análisis idénticas reutilizan resultados durante una hora mientras siga activa la instancia. El límite global se registra en `analysis-budget.json` dentro de `DATA_DIR`. Un disco persistente conserva el registro tras reinicios y despliegues del backend.
 
+## Estadísticas de temas
+
+Configura `DATABASE_URL` en `backend/.env` con la URL de PostgreSQL. Ejecuta `npm run db:migrate -w backend` desde la raíz para crear la tabla `topic_statistics` y reinicia la API. En Render, configura `DATABASE_URL` como variable del servicio y ejecuta la migración contra esa base.
+
+- `POST /api/compare` incrementa una vez el contador del tema cuando la comparación termina correctamente, tanto en la búsqueda de fragmentos como en el análisis con IA. El contador agrupa las diferencias de mayúsculas y espacios.
+- `GET /api/statistics/topics` devuelve todos los temas en orden descendente por consultas.
+- `GET /api/statistics/topics/top` devuelve hasta cinco temas siguiendo el mismo orden. El parámetro `limit` acepta un entero del 1 al 5. Usa `GET /api/statistics/topics/top?limit=3` para mostrar tres temas.
+
+Ambas rutas de estadísticas devuelven un objeto `topics` con filas que incluyen `topic`, `total_searches` y `updated_at`. Un empate se ordena por nombre del tema. Si falta `DATABASE_URL`, el comparador queda disponible y las rutas de estadísticas devuelven `503`.
+
+### Pruebas de PostgreSQL
+
+Configura `TEST_DATABASE_URL` en `backend/.env` con una base PostgreSQL de pruebas cuyo usuario pueda crear esquemas. Desde la raíz, ejecuta `npm run test:db`. Cada ejecución crea un esquema temporal, levanta la API en un puerto libre y simula OpenAI. Al terminar, elimina el esquema y los archivos generados para la prueba.
+
 ## Cloudflare Pages y Render
 
 1. Crea el servicio web de Render desde [`render.yaml`](render.yaml), o usa los comandos de compilación y arranque del archivo al configurarlo manualmente. Configura `OPENAI_API_KEY` si quieres habilitar el análisis. [Node y Express en Render](https://render.com/docs/deploy-node-express-app)
