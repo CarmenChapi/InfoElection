@@ -13,13 +13,13 @@ npm ci
 npm run dev
 ```
 
-La aplicación está en `http://localhost:5173` y la API escucha en `http://127.0.0.1:3001`. El proxy de Vite conecta ambos servicios. El catálogo y la búsqueda de fragmentos funcionan desde el primer arranque. Usa `npm run build` para verificar TypeScript y compilar el frontend en `frontend/dist`.
+La aplicación está en `http://localhost:5173` y la API escucha en `http://127.0.0.1:3001`. El proxy de Vite conecta ambos servicios. El catálogo y la búsqueda de fragmentos funcionan desde el primer arranque. Usa `npm test -w backend` para ejecutar los tests de búsqueda y `npm run build` para verificar TypeScript y compilar el frontend en `frontend/dist`.
 
 Para habilitar el análisis, copia [`backend/.env.example`](backend/.env.example) a `backend/.env`, configura `OPENAI_API_KEY` y reinicia la API. El modelo se puede cambiar con `OPENAI_MODEL`. La clave reside en el backend. Al elegir **Analizar con IA**, se envían el tema y hasta seis fragmentos por documento a OpenAI, con sus números de página. [Guía de la API de OpenAI](https://developers.openai.com/api/docs/quickstart)
 
 ## Análisis y límites de uso
 
-Cada programa se analiza con el mismo criterio y puede aportar hasta tres citas verificadas. Si la búsqueda no recupera texto sobre el tema, la app lo indica en la ficha correspondiente. La búsqueda usa coincidencias en el texto extraído y puede omitir formulaciones que usen otros términos. Las fichas y los resultados muestran el año de la edición del PDF.
+Cada programa se analiza con el mismo criterio y puede aportar hasta tres citas verificadas. La búsqueda ignora mayúsculas y tildes, prioriza las coincidencias con la consulta e incluye sinónimos y términos relacionados del diccionario. Consulta también el texto de todas las páginas para recuperar pasajes que quedaron sin etiqueta. Si la búsqueda no recupera texto sobre el tema, la app lo indica en la ficha correspondiente. Las fichas y los resultados muestran el año de la edición del PDF.
 
 Se permiten hasta cinco solicitudes de análisis por dirección IP cada 15 minutos. `OPENAI_DAILY_REQUEST_LIMIT` limita las llamadas efectivas a OpenAI a 30 en las últimas 24 horas por defecto. El valor `0` desactiva el análisis. Una búsqueda sin fragmentos coincidentes evita la llamada, y las solicitudes de análisis idénticas reutilizan resultados durante una hora mientras siga activa la instancia. El límite global se registra en `analysis-budget.json` dentro de `DATA_DIR`. Un disco persistente conserva el registro tras reinicios y despliegues del backend.
 
@@ -45,6 +45,6 @@ Configura `TEST_DATABASE_URL` en `backend/.env` con una base PostgreSQL de prueb
 
 ## Almacenamiento
 
-El catálogo está en `backend/pe/catalog.json`. Por defecto, el texto de cada programa se indexa en la primera consulta y se conserva en `backend/data/index`. `DATA_DIR` cambia la carpeta donde se guardan el índice de texto y el registro del límite de IA.
+El catálogo está en `backend/pe/catalog.json`. El diccionario `topics.json` y los índices temáticos de los cuatro programas se incluyen en `backend/pe/topic-index`. Las etiquetas localizan fragmentos en el texto del PDF original. Por defecto, ese texto se extrae en la primera consulta y se conserva en `backend/data/index`. `DATA_DIR` cambia la carpeta donde se guardan el índice de texto y el registro del límite de IA.
 
 El Blueprint usa el plan gratuito de Render con disco efímero. Para conservar el índice y el registro del límite de IA entre despliegues y reinicios, adjunta un disco persistente en un plan compatible y configura `DATA_DIR` en su ruta de montaje. El almacenamiento JSON está diseñado para una instancia de la API. [Discos persistentes de Render](https://render.com/docs/disks)

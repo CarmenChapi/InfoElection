@@ -136,10 +136,10 @@ export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, ana
                   </div>
                   {result.mode === 'analysis' && excerpts.length > 0 && (
                     proposals.length > 0
-                      ? <ul className="sources">{proposals.map(({ page, evidence }) => (
+                      ? <ul className="sources">{proposals.map(({ page, evidence, section }) => (
                         <li key={`${page}-${evidence}`}>
                           <blockquote>«{evidence}»</blockquote>
-                          <SourceLink program={program} page={page} />
+                          <ExcerptSource program={program} page={page} section={section} />
                         </li>
                       ))}</ul>
                       : <p className="muted mt-4">No se encontró una propuesta explícita y verificable en los fragmentos relacionados con el tema.</p>
@@ -159,17 +159,20 @@ export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, ana
   );
 }
 
-function SourceLink({ program, page }: { program: Program; page: number }) {
-  return <a className="text-link mt-2" href={pdfUrl(program.id, page)} target="_blank" rel="noreferrer"
-    aria-label={`Página ${page} del PDF «${program.title}». ${programYear(program)}`}>
-    <FileText size={16} aria-hidden="true" /> Página {page} del PDF original
-  </a>;
+function ExcerptSource({ program, page, section }: { program: Program; page: number; section?: string }) {
+  return <div className="mt-2">
+    {section && <p className="text-sm"><span className="muted">Sección</span> <span className="font-semibold">«{section}»</span></p>}
+    <a className="text-link" href={pdfUrl(program.id, page)} target="_blank" rel="noreferrer"
+      aria-label={`Página ${page} del PDF «${program.title}». ${programYear(program)}`}>
+      <FileText size={16} aria-hidden="true" /> Página {page} del PDF original
+    </a>
+  </div>;
 }
 
 function Excerpts({ program, excerpts }: { program: Program; excerpts: Comparison['programs'][number]['excerpts'] }) {
   return <ul className="sources">
-    {excerpts.map(({ page, text }) => <li key={page}>
-      <blockquote>{text}</blockquote><SourceLink program={program} page={page} />
+    {excerpts.map(({ page, text, section }) => <li key={page}>
+      <blockquote>{text}</blockquote><ExcerptSource program={program} page={page} section={section} />
     </li>)}
   </ul>;
 }
