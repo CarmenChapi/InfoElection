@@ -14,8 +14,8 @@ export type Comparison = {
   mode: Mode;
   programs: Array<{
     program: Program;
-    excerpts: Array<{ page: number; text: string }>;
-    proposals: Array<{ page: number; text: string; evidence: string }>;
+    excerpts: Array<{ page: number; text: string; section?: string }>;
+    proposals: Array<{ page: number; text: string; evidence: string; section?: string }>;
   }>;
 };
 

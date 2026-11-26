@@ -1,0 +1,553 @@
+{
+  "vivienda": {
+    "keywords": [
+      "vivienda",
+      "alquiler",
+      "arrendamiento",
+      "hipoteca",
+      "desahucio",
+      "ocupación ilegal",
+      "okupación",
+      "inquiocupación",
+      "inmobiliario",
+      "inmuebles",
+      "suelo urbanizable",
+      "vpo",
+      "casa 47",
+      "pisos turísticos",
+      "inquilino",
+      "propietario",
+      "emancipación"
+    ],
+    "synonyms": [
+      [
+        "alquiler",
+        "alquileres",
+        "arrendamiento",
+        "arrendamientos"
+      ],
+      [
+        "vivienda",
+        "viviendas"
+      ],
+      [
+        "hipoteca",
+        "hipotecas"
+      ],
+      [
+        "desahucio",
+        "desahucios"
+      ],
+      [
+        "ocupación ilegal",
+        "ocupaciones ilegales",
+        "okupación",
+        "okupaciones"
+      ]
+    ]
+  },
+  "sanidad": {
+    "keywords": [
+      "sanidad",
+      "sanitario",
+      "salud",
+      "hospital",
+      "médico",
+      "enfermería",
+      "atención primaria",
+      "listas de espera",
+      "farmacia",
+      "salud mental",
+      "odontología",
+      "bucodental",
+      "paciente",
+      "medicamento",
+      "sanitaria"
+    ],
+    "synonyms": [
+      [
+        "hospital",
+        "hospitales"
+      ],
+      [
+        "medicamento",
+        "medicamentos"
+      ]
+    ]
+  },
+  "educacion": {
+    "keywords": [
+      "educación",
+      "colegio",
+      "escuela",
+      "universidad",
+      "becas",
+      "docente",
+      "profesor",
+      "alumnado",
+      "formación profesional",
+      "guardería",
+      "enseñanza",
+      "pisa",
+      "educativo",
+      "educativa"
+    ],
+    "synonyms": [
+      [
+        "beca",
+        "becas"
+      ],
+      [
+        "colegio",
+        "colegios"
+      ],
+      [
+        "escuela",
+        "escuelas"
+      ]
+    ]
+  },
+  "empleo": {
+    "keywords": [
+      "empleo",
+      "desempleo",
+      "paro",
+      "laboral",
+      "salario",
+      "sueldo",
+      "smi",
+      "jornada laboral",
+      "contratación",
+      "trabajador",
+      "despido",
+      "sindicato",
+      "teletrabajo",
+      "precariedad",
+      "trabajadores",
+      "puestos de trabajo"
+    ],
+    "synonyms": [
+      [
+        "paro",
+        "desempleo"
+      ],
+      [
+        "salario",
+        "salarios",
+        "sueldo",
+        "sueldos"
+      ],
+      [
+        "smi",
+        "salario mínimo interprofesional"
+      ]
+    ]
+  },
+  "pensiones": {
+    "keywords": [
+      "pensión",
+      "pensiones",
+      "jubilación",
+      "jubilados",
+      "pensionistas",
+      "seguridad social",
+      "cotizaciones",
+      "pensionista"
+    ],
+    "synonyms": [
+      [
+        "pensión",
+        "pensiones"
+      ]
+    ]
+  },
+  "fiscalidad": {
+    "keywords": [
+      "impuesto",
+      "fiscalidad",
+      "tributación",
+      "tributario",
+      "irpf",
+      "iva",
+      "ibi",
+      "itp",
+      "hacienda",
+      "deducción",
+      "bonificación fiscal",
+      "fraude fiscal",
+      "patrimonio"
+    ],
+    "synonyms": [
+      [
+        "irpf",
+        "impuesto sobre la renta de las personas físicas"
+      ],
+      [
+        "iva",
+        "impuesto sobre el valor añadido"
+      ],
+      [
+        "ibi",
+        "impuesto sobre bienes inmuebles"
+      ]
+    ]
+  },
+  "economia": {
+    "keywords": [
+      "economía",
+      "económico",
+      "pib",
+      "productividad",
+      "inflación",
+      "coste de vida",
+      "deuda pública",
+      "déficit",
+      "presupuesto",
+      "consumo",
+      "precios",
+      "competencia",
+      "banca",
+      "inversión"
+    ]
+  },
+  "empresas": {
+    "keywords": [
+      "empresa",
+      "pymes",
+      "pyme",
+      "autónomos",
+      "autónomo",
+      "emprendimiento",
+      "emprendedores",
+      "cooperativa",
+      "economía social",
+      "startup",
+      "negocio"
+    ]
+  },
+  "industria": {
+    "keywords": [
+      "industria",
+      "industrial",
+      "reindustrialización",
+      "manufactura",
+      "cadena de valor",
+      "sector productivo",
+      "minería",
+      "fabricación"
+    ]
+  },
+  "energia": {
+    "keywords": [
+      "energía",
+      "energético",
+      "electricidad",
+      "eléctrica",
+      "renovables",
+      "nuclear",
+      "autoconsumo",
+      "hidrógeno",
+      "gas",
+      "factura eléctrica",
+      "pobreza energética"
+    ]
+  },
+  "medio_ambiente": {
+    "keywords": [
+      "medio ambiente",
+      "medioambiental",
+      "clima",
+      "climático",
+      "emisiones",
+      "descarbonización",
+      "residuos",
+      "reciclaje",
+      "biodiversidad",
+      "agua",
+      "sequía",
+      "incendios",
+      "inundaciones",
+      "bienestar animal",
+      "pacto verde",
+      "contaminación",
+      "cambio climático"
+    ]
+  },
+  "agricultura_pesca": {
+    "keywords": [
+      "agricultura",
+      "ganadería",
+      "pesca",
+      "agricultores",
+      "ganaderos",
+      "pescadores",
+      "sector primario",
+      "pac",
+      "agroalimentario",
+      "regadío",
+      "mercosur"
+    ]
+  },
+  "mundo_rural": {
+    "keywords": [
+      "mundo rural",
+      "medio rural",
+      "despoblación",
+      "españa vaciada",
+      "insularidad",
+      "municipios rurales",
+      "territorio rural"
+    ]
+  },
+  "transporte": {
+    "keywords": [
+      "transporte",
+      "movilidad",
+      "ferrocarril",
+      "tren",
+      "cercanías",
+      "carretera",
+      "infraestructura",
+      "aeropuerto",
+      "puerto",
+      "autobús",
+      "bicicleta",
+      "zbe",
+      "vehículo"
+    ]
+  },
+  "inmigracion": {
+    "keywords": [
+      "inmigración",
+      "migración",
+      "migratorio",
+      "extranjería",
+      "extranjeros",
+      "asilo",
+      "refugiados",
+      "arraigo",
+      "regularización",
+      "fronteras",
+      "visado",
+      "deportación",
+      "repatriación",
+      "nacionalidad",
+      "integración",
+      "menores no acompañados"
+    ]
+  },
+  "seguridad": {
+    "keywords": [
+      "seguridad ciudadana",
+      "policía",
+      "guardia civil",
+      "delito",
+      "delincuencia",
+      "criminal",
+      "narcotráfico",
+      "terrorismo",
+      "protección civil",
+      "emergencias",
+      "ciberdelincuencia",
+      "seguridad y los intereses del Estado"
+    ]
+  },
+  "justicia": {
+    "keywords": [
+      "justicia",
+      "judicial",
+      "jueces",
+      "fiscales",
+      "tribunales",
+      "código penal",
+      "prisión",
+      "procesal",
+      "magistrados"
+    ]
+  },
+  "familia_infancia": {
+    "keywords": [
+      "familia",
+      "infancia",
+      "crianza",
+      "natalidad",
+      "maternidad",
+      "paternidad",
+      "menores",
+      "conciliación",
+      "hijos",
+      "adolescencia"
+    ]
+  },
+  "juventud": {
+    "keywords": [
+      "juventud",
+      "jóvenes",
+      "juvenil",
+      "emancipación",
+      "adolescencia"
+    ]
+  },
+  "politicas_sociales": {
+    "keywords": [
+      "servicios sociales",
+      "pobreza",
+      "exclusión social",
+      "ingreso mínimo vital",
+      "imv",
+      "prestación",
+      "vulnerabilidad",
+      "sinhogarismo",
+      "discapacidad",
+      "dependencia",
+      "cuidados",
+      "residencias",
+      "mayores"
+    ],
+    "synonyms": [
+      [
+        "imv",
+        "ingreso mínimo vital"
+      ]
+    ]
+  },
+  "igualdad_derechos": {
+    "keywords": [
+      "igualdad",
+      "discriminación",
+      "racismo",
+      "feminismo",
+      "violencia de género",
+      "violencia machista",
+      "mujeres",
+      "brecha salarial",
+      "lgtbi",
+      "trans",
+      "aborto",
+      "derechos reproductivos",
+      "trata"
+    ]
+  },
+  "administracion": {
+    "keywords": [
+      "administración pública",
+      "funcionarios",
+      "empleo público",
+      "oposiciones",
+      "burocracia",
+      "trámites",
+      "ventanilla",
+      "cita previa",
+      "silencio administrativo",
+      "servicios públicos",
+      "traspaso de poderes",
+      "presidente del INE"
+    ]
+  },
+  "democracia": {
+    "keywords": [
+      "democracia",
+      "constitución",
+      "corrupción",
+      "transparencia",
+      "parlamento",
+      "congreso",
+      "senado",
+      "elecciones",
+      "instituciones",
+      "memoria democrática",
+      "libertad de expresión",
+      "medios de comunicación",
+      "monarquía",
+      "república",
+      "sobre electoral",
+      "acuerdos de investidura",
+      "soberanía nacional"
+    ]
+  },
+  "territorio": {
+    "keywords": [
+      "comunidades autónomas",
+      "autonómico",
+      "financiación autonómica",
+      "ayuntamientos",
+      "municipal",
+      "ceuta",
+      "melilla",
+      "canarias",
+      "baleares",
+      "cohesión territorial",
+      "autogobierno"
+    ]
+  },
+  "tecnologia_ciencia": {
+    "keywords": [
+      "tecnología",
+      "digitalización",
+      "inteligencia artificial",
+      "ia",
+      "algoritmos",
+      "ciberseguridad",
+      "investigación",
+      "innovación",
+      "ciencia",
+      "i+d",
+      "fibra",
+      "semiconductores",
+      "privacidad",
+      "datos personales"
+    ],
+    "synonyms": [
+      [
+        "ia",
+        "inteligencia artificial"
+      ]
+    ]
+  },
+  "cultura_deporte": {
+    "keywords": [
+      "cultura",
+      "cultural",
+      "patrimonio histórico",
+      "arte",
+      "artístico",
+      "biblioteca",
+      "museo",
+      "cine",
+      "deporte",
+      "deportivo",
+      "lenguas"
+    ]
+  },
+  "turismo": {
+    "keywords": [
+      "turismo",
+      "turístico",
+      "turística",
+      "hostelería",
+      "hotel",
+      "visitantes"
+    ]
+  },
+  "defensa_exterior": {
+    "keywords": [
+      "defensa",
+      "fuerzas armadas",
+      "militar",
+      "otan",
+      "unión europea",
+      "bruselas",
+      "política exterior",
+      "diplomacia",
+      "cooperación internacional",
+      "ayuda al desarrollo",
+      "palestina",
+      "sáhara",
+      "derecho internacional",
+      "multilateralismo",
+      "españoles en el exterior",
+      "cooperación al desarrollo",
+      "acción exterior"
+    ]
+  }
+}

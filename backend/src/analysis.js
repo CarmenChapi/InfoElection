@@ -105,8 +105,17 @@ export async function extractProposals(topic, results) {
     .sort((a, b) => a.program.id.localeCompare(b.program.id));
   if (!candidates.length) return;
 
-  const sources = candidates.map(({ excerpts }, index) => ({ key: `documento_${index + 1}`, excerpts }));
+  const sources = candidates.map(({ excerpts }, index) => ({
+    key: `documento_${index + 1}`,
+    excerpts: excerpts.map(({ page, text }) => ({ page, text })),
+  }));
   const input = JSON.stringify({ topic: topic.trim().replace(/\s+/g, ' '), sources });
   const proposals = await getProposals(input, sources);
-  candidates.forEach((entry, index) => { entry.proposals = proposals[index]; });
+  candidates.forEach((entry, index) => {
+    const sectionByPage = new Map(entry.excerpts.map(({ page, section }) => [page, section]));
+    entry.proposals = proposals[index].map((proposal) => ({
+      ...proposal,
+      section: sectionByPage.get(proposal.page),
+    }));
+  });
 }
