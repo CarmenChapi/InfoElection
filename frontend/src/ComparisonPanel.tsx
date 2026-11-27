@@ -1,10 +1,23 @@
-import { Columns2, FileText, LoaderCircle, Search, Sparkles } from 'lucide-react';
+import {
+  BriefcaseBusiness, ChevronDown, Columns2, FileText, Globe, GraduationCap, HeartPulse,
+  House, Leaf, LoaderCircle, ReceiptText, Search, Sparkles, Wallet,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { errorMessage, pdfUrl, programYear, request } from './api';
 import type { Comparison, Mode, Program } from './api';
 
-const suggestedTopics = ['Vivienda', 'Sanidad', 'Educación'];
+const suggestedTopics = [
+  { name: 'Vivienda', icon: House },
+  { name: 'Sanidad', icon: HeartPulse },
+  { name: 'Empleo', icon: BriefcaseBusiness },
+  { name: 'Educación', icon: GraduationCap },
+  { name: 'Pensiones', icon: Wallet },
+  { name: 'Impuestos', icon: ReceiptText },
+  { name: 'Inmigración', icon: Globe },
+  { name: 'Medio ambiente', icon: Leaf },
+];
+const topicIcons = new Map(suggestedTopics.map(({ name, icon }) => [name.toLocaleLowerCase('es'), icon]));
 const popularTopicLimit = 3;
 
 export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, analysisAvailable }: {
@@ -21,9 +34,10 @@ export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, ana
   const [currentMode, setCurrentMode] = useState<Mode>('excerpts');
   const [popularTopics, setPopularTopics] = useState<string[]>([]);
   const [statisticsRevision, setStatisticsRevision] = useState(0);
-  const ready = selected.length > 0 && topic.trim().length >= 2;
+  const topicLength = topic.trim().length;
+  const ready = selected.length > 0 && topicLength >= 2 && topicLength <= 80;
   const normalizedTopic = topic.trim().replace(/\s+/gu, ' ').toLocaleLowerCase('es').normalize('NFC');
-  const displayedTopics = popularTopics.length ? popularTopics : suggestedTopics;
+  const displayedTopics = popularTopics.length ? popularTopics : suggestedTopics.map(({ name }) => name);
   const resultsById = new Map(result?.programs.map((entry) => [entry.program.id, entry]));
   const orderedResults = programs.map(({ id }) => resultsById.get(id)).filter((entry) => entry !== undefined);
 
@@ -42,10 +56,12 @@ export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, ana
     return () => controller.abort();
   }, [statisticsRevision]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    const mode: Mode = submitter?.getAttribute('value') === 'analysis' ? 'analysis' : 'excerpts';
+    void compare('excerpts');
+  }
+
+  async function compare(mode: Mode) {
     if (!ready || busy || (mode === 'analysis' && !analysisAvailable)) return;
 
     setBusy(true);
@@ -72,53 +88,67 @@ export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, ana
       <div className="section-heading">
         <div className="section-heading-icon"><Columns2 size={22} aria-hidden="true" /></div>
         <div>
-          <h2 className="section-title" id="compare-title">Comparar propuestas</h2>
-          <p className="muted mt-1">Elige un tema y desmarca los programas que quieras excluir.</p>
+          <h2 className="section-title" id="compare-title">¿Qué proponen los partidos?</h2>
+          <p className="muted mt-1">Escribe un tema o elige uno sugerido.</p>
         </div>
       </div>
-      <form onSubmit={submit} className="comparison-form mt-6">
-        <fieldset className="grid gap-5" disabled={busy}>
+      <form onSubmit={submit} className="mt-5">
+        <fieldset className="grid min-w-0 gap-5" disabled={busy}>
           <div>
-            <div className="field-label" id="parties-label">Programas <span className="field-count">{selected.length} de 4</span></div>
-            <div role="group" aria-labelledby="parties-label" className="flex flex-wrap gap-2 mt-3">
-              {programs.map((program) => (
-                <label className="choice" key={program.id} title={`${program.party} · ${program.title}`}>
-                  <input type="checkbox" checked={selected.includes(program.id)}
-                    disabled={selected.length >= 4 && !selected.includes(program.id)} onChange={() => toggle(program.id)} />
-                  {program.abbreviation} · {program.year ?? 'Año sin identificar'}
-                </label>
-              ))}
-              {!programs.length && <p className="muted">El catálogo aún no está disponible.</p>}
+            <label htmlFor="topic" className="field-label">¿Qué tema te interesa?</label>
+            <div className="comparison-query mt-2">
+              <div className="relative min-w-0">
+                <Search className="comparison-query-icon" size={17} aria-hidden="true" />
+                <input id="topic" className="input" placeholder="Ej. alquiler de vivienda o pensiones" value={topic}
+                  onChange={(event) => setTopic(event.currentTarget.value)} required minLength={2} maxLength={80} />
+              </div>
+              <div className="comparison-actions">
+                <button className="button button-secondary" type="button" onClick={() => void compare('analysis')}
+                  disabled={!ready || !analysisAvailable || busy} aria-describedby={analysisAvailable ? undefined : 'analysis-status'}>
+                  {busy && currentMode === 'analysis' ? <LoaderCircle size={18} className="animate-spin" /> : <Sparkles size={18} />}
+                  {busy && currentMode === 'analysis' ? 'Comparando…' : 'Comparar con IA'}
+                </button>
+                <button className="button button-outline" type="submit" disabled={!ready || busy}>
+                  {busy && currentMode === 'excerpts' ? <LoaderCircle size={18} className="animate-spin" /> : <Search size={18} />}
+                  {busy && currentMode === 'excerpts' ? 'Buscando…' : 'Buscar fragmentos'}
+                </button>
+              </div>
             </div>
-          </div>
-          <div>
-            <label htmlFor="topic" className="field-label">Tema de consulta</label>
-            <input id="topic" className="input mt-2" placeholder="Por ejemplo, alquiler de vivienda" value={topic}
-              onChange={(event) => setTopic(event.currentTarget.value)} required minLength={2} maxLength={80} />
+            {!analysisAvailable && <p id="analysis-status" className="muted text-sm mt-2">El análisis con IA está desactivado en el servidor.</p>}
             <div className="mt-3">
               <p id="suggested-topics-label" className="field-label">
                 {popularTopics.length ? 'Temas más consultados' : 'Temas sugeridos'}
               </p>
               <div className="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="suggested-topics-label">
-                {displayedTopics.map((name) => <button type="button" className="topic-chip"
-                  aria-pressed={normalizedTopic === name.toLocaleLowerCase('es')} onClick={() => setTopic(name)} key={name}>{name}</button>)}
+                {displayedTopics.map((name) => {
+                  const key = name.toLocaleLowerCase('es');
+                  const Icon = topicIcons.get(key);
+                  return <button type="button" className="topic-chip" aria-pressed={normalizedTopic === key}
+                    onClick={() => setTopic(name)} key={name}>{Icon && <Icon size={15} aria-hidden="true" />}{name}</button>;
+                })}
               </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button className="button button-primary" type="submit" value="excerpts" disabled={!ready || busy}>
-              {busy && currentMode === 'excerpts' ? <LoaderCircle size={18} className="animate-spin" /> : <Search size={18} />}
-              {busy && currentMode === 'excerpts' ? 'Buscando…' : 'Buscar fragmentos'}
-            </button>
-            <button className="button button-secondary" type="submit" value="analysis" disabled={!ready || !analysisAvailable || busy}
-              aria-describedby={analysisAvailable ? undefined : 'analysis-status'}>
-              {busy && currentMode === 'analysis' ? <LoaderCircle size={18} className="animate-spin" /> : <Sparkles size={18} />}
-              {busy && currentMode === 'analysis' ? 'Analizando…' : 'Analizar con IA'}
-            </button>
-          </div>
+          {programs.length ? (
+            <details className="comparison-selection">
+              <summary>
+                <span role="status">{selected.length} de {programs.length} programas seleccionados</span>
+                <span className="comparison-selection-toggle">Cambiar selección <ChevronDown size={16} aria-hidden="true" /></span>
+              </summary>
+              <div role="group" aria-label="Partidos incluidos" className="flex flex-wrap gap-2 mt-2">
+                {programs.map((program) => (
+                  <label className="choice" key={program.id} title={`${program.party} · ${program.title}`}>
+                    <input type="checkbox" checked={selected.includes(program.id)} aria-label={`${program.party} · ${programYear(program)}`}
+                      disabled={selected.length >= 4 && !selected.includes(program.id)} onChange={() => toggle(program.id)} />
+                    {program.abbreviation}
+                  </label>
+                ))}
+              </div>
+            </details>
+          ) : <p className="muted text-sm">El catálogo aún no está disponible.</p>}
         </fieldset>
-        {!analysisAvailable && <p id="analysis-status" className="muted text-sm mt-3">El análisis con IA está desactivado en el servidor.</p>}
         {error && <p role="alert" className="notice notice-error mt-4">{error}</p>}
+        <p className="comparison-source-note muted"><FileText size={15} aria-hidden="true" /> Las citas y los fragmentos enlazan al PDF original.</p>
       </form>
       <div aria-live="polite" aria-busy={busy}>
         {result && (

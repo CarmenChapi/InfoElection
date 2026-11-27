@@ -15,7 +15,7 @@ npm run dev
 
 La aplicación está en `http://localhost:5173` y la API escucha en `http://127.0.0.1:3001`. El proxy de Vite conecta ambos servicios. El catálogo y la búsqueda de fragmentos funcionan desde el primer arranque. Usa `npm test -w backend` para ejecutar los tests de búsqueda y `npm run build` para verificar TypeScript y compilar el frontend en `frontend/dist`.
 
-Para habilitar el análisis, copia [`backend/.env.example`](backend/.env.example) a `backend/.env`, configura `OPENAI_API_KEY` y reinicia la API. El modelo se puede cambiar con `OPENAI_MODEL`. La clave reside en el backend. Al elegir **Analizar con IA**, se envían el tema y hasta seis fragmentos por documento a OpenAI, con sus números de página. [Guía de la API de OpenAI](https://developers.openai.com/api/docs/quickstart)
+Para habilitar el análisis, copia [`backend/.env.example`](backend/.env.example) a `backend/.env`, configura `OPENAI_API_KEY` y reinicia la API. El modelo se puede cambiar con `OPENAI_MODEL`. La clave reside en el backend. Al elegir **Comparar con IA**, se envían el tema y hasta seis fragmentos por documento a OpenAI, con sus números de página. [Guía de la API de OpenAI](https://developers.openai.com/api/docs/quickstart)
 
 ## Análisis y límites de uso
 

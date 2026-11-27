@@ -1,11 +1,10 @@
-import { BookOpen, ChevronDown, Columns2, FileText, ListChecks, ShieldCheck, Vote } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, ChevronDown, Columns2, ExternalLink, FileStack, FileText, Info, Minus, Scale, Search, ShieldCheck, Vote } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { errorMessage, pdfUrl, programYear, request } from './api';
 import type { Catalog, Program } from './api';
 import { ComparisonPanel } from './ComparisonPanel';
 
 const spanishCollation = new Intl.Collator('es', { sensitivity: 'base' });
-const congress2023Source = 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2023-18907';
 // Totales estatales por candidatura publicados en el BOE. PSC-PSOE figura por separado.
 const congress2023Votes = new Map([
   ['pp', 8_160_837],
@@ -34,14 +33,22 @@ export function App() {
   }, [retry]);
 
   const programs = [...(catalog?.programs ?? [])].sort((a, b) => {
-    const voteDifference = order === 'congress-2023'
-      ? (congress2023Votes.get(b.id) ?? -1) - (congress2023Votes.get(a.id) ?? -1)
-      : 0;
-    return voteDifference ||
-      spanishCollation.compare(a.party, b.party) ||
+    if (order === 'congress-2023') {
+      const votesA = congress2023Votes.get(a.id);
+      const votesB = congress2023Votes.get(b.id);
+      if (votesA !== votesB) {
+        if (votesA === undefined) return 1;
+        if (votesB === undefined) return -1;
+        return votesB - votesA;
+      }
+    }
+    return spanishCollation.compare(a.party, b.party) ||
       spanishCollation.compare(a.title, b.title) ||
       spanishCollation.compare(a.id, b.id);
   });
+  const allSelected = programs.length > 0 && selected.length === programs.length;
+  const compareLabel = <>Comparar propuestas ({selected.length}) <ArrowRight size={16} aria-hidden="true" /></>;
+
   function toggle(id: string) {
     setSelected((current) => current.includes(id)
       ? current.filter((selection) => selection !== id)
@@ -65,59 +72,85 @@ export function App() {
           <div className="hero-copy">
             <p className="eyebrow">Elecciones generales <span aria-hidden="true">·</span> <time className="whitespace-nowrap" dateTime="2026-11-29">29N de 2026</time></p>
             <h1 id="hero-title">Las propuestas,<br /> <span>en claro.</span></h1>
-            <p className="hero-description">Explora los programas electorales y contrasta sus propuestas con referencias al documento original.</p>
+            <p className="hero-description">Descubre qué propone cada partido sobre los temas que te interesan y consulta las fuentes originales.</p>
             <div className="hero-actions">
-              <a className="button button-primary" href="#programas"><BookOpen size={19} aria-hidden="true" /> Explorar programas</a>
-              <a className="button button-secondary" href="#comparar"><Columns2 size={18} aria-hidden="true" /> Comparar propuestas</a>
+              <a className="button button-primary" href="#comparar"><Columns2 size={18} aria-hidden="true" /> Comparar propuestas</a>
+              <a className="button button-outline" href="#programas"><BookOpen size={19} aria-hidden="true" /> Explorar programas</a>
             </div>
           </div>
           <img className="hero-image" src="/urna-electoral-vibrante.webp" alt="" width="1100" height="733" fetchPriority="high" />
         </section>
 
-        <section id="programas" aria-labelledby="program-title" className="catalog-section">
-          <div className="catalog-heading">
+        <ul className="hero-facts" role="list" aria-label="Sobre InfoElection">
+          <li>
+            <FileStack size={20} aria-hidden="true" />
             <div>
-              <h2 className="section-title" id="program-title">Programas electorales</h2>
-              <p className="muted mt-1">Programas disponibles del 29N de 2026.</p>
+              <strong>{catalog ? `${programs.length} ${programs.length === 1 ? 'programa' : 'programas'}` : 'Programas electorales'}</strong>
+              <p className="muted">Documentos originales</p>
             </div>
-            <label className="field-label grid gap-1">
-              Ordenar por
-              <span className="relative">
-                <select className="input catalog-order" value={order}
-                  onChange={(event) => setOrder(event.currentTarget.value === 'alphabetical' ? 'alphabetical' : 'congress-2023')}>
-                  <option value="congress-2023">Votos al Congreso (2023)</option>
-                  <option value="alphabetical">Nombre de la formación (A–Z)</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute inset-y-0 right-3 my-auto" size={17} aria-hidden="true" />
-              </span>
-            </label>
-          </div>
+          </li>
+          <li>
+            <ShieldCheck size={20} aria-hidden="true" />
+            <div>
+              <strong>Citas verificadas</strong>
+              <p className="muted">Referencias al PDF</p>
+            </div>
+          </li>
+          <li>
+            <Scale size={20} aria-hidden="true" />
+            <div>
+              <strong>Mismo criterio</strong>
+              <p className="muted">Para todos los partidos</p>
+            </div>
+          </li>
+        </ul>
+
+        <section id="programas" aria-labelledby="program-title" className="catalog-section">
+          <h2 className="section-title" id="program-title">Programas electorales</h2>
+          <p className="muted mt-2">Selecciona los partidos cuyas propuestas quieres comparar o consulta sus programas originales.</p>
           {catalogError && <div role="alert" className="notice notice-error mt-5">
             {catalogError} <button type="button" className="text-link" onClick={() => { setCatalogError(''); setRetry(retry + 1); }}>Reintentar</button>
           </div>}
           {!catalog && !catalogError && <p className="muted mt-5" role="status">Cargando programas…</p>}
-          {catalog && (
+          {catalog && !programs.length && <p className="muted mt-5">El catálogo aún no está disponible.</p>}
+          {programs.length > 0 && (
             <>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="catalog-tools">
+                {programs.length <= 4 && (
+                  <CatalogCheckbox label="Seleccionar todos" checked={allSelected} mixed={selected.length > 0 && !allSelected}
+                    disabled={busy} onChange={(checked) => setSelected(checked ? programs.map(({ id }) => id) : [])} />
+                )}
+                <div className="catalog-sort">
+                  <label htmlFor="catalog-order" className="catalog-order-label max-[30rem]:sr-only">Ordenar por</label>
+                  <div className="relative min-w-0">
+                    <select id="catalog-order" className="catalog-order" value={order}
+                      onChange={(event) => setOrder(event.currentTarget.value === 'alphabetical' ? 'alphabetical' : 'congress-2023')}>
+                      <option value="congress-2023">Votos al Congreso (2023)</option>
+                      <option value="alphabetical">Nombre de la formación (A–Z)</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute inset-y-0 right-2 my-auto" size={15} aria-hidden="true" />
+                  </div>
+                  <details className="catalog-order-info">
+                    <summary aria-label="Cómo se ordenan los programas"><Info size={17} aria-hidden="true" /></summary>
+                    <p className="catalog-order-note muted">
+                      {order === 'congress-2023'
+                        ? 'El orden inicial sigue el total estatal de votos al Congreso del 23 de julio de 2023, de mayor a menor. Las formaciones sin resultado asociado en 2023, incluidas las de nueva creación, aparecen después por orden alfabético.'
+                        : 'Los programas se ordenan por el nombre completo de la formación. Si una formación tiene varios programas, se ordenan por título.'}
+                    </p>
+                  </details>
+                </div>
+              </div>
+              <div className="catalog-grid">
                 {programs.map((program) => <ProgramCard program={program} key={program.id}
                   checked={selected.includes(program.id)} disabled={busy || (selected.length >= 4 && !selected.includes(program.id))}
                   onToggle={() => toggle(program.id)} />)}
               </div>
-              <footer className="muted mt-4 border-t border-[var(--line)] pt-3 text-sm" aria-live="polite">
-                {order === 'congress-2023' ? (
-                  <p>
-                    El orden inicial sigue el <strong className="text-[var(--surface-light)]">total estatal de votos al Congreso del 23 de julio de 2023</strong>, de mayor a menor. Los programas sin un resultado asociado aparecen después, en orden alfabético.{' '}
-                    <a className="text-link" href={congress2023Source} target="_blank" rel="noreferrer">Resultados oficiales en el BOE</a>
-                  </p>
-                ) : (
-                  <p>Los programas se muestran en <strong className="text-[var(--surface-light)]">orden alfabético por el nombre completo de la formación</strong>. Si una formación tiene varios programas, se ordenan por título.</p>
-                )}
+              <footer className="catalog-footer">
+                <p className="muted text-sm" role="status">{selected.length} de {programs.length} partidos seleccionados</p>
+                {selected.length > 0
+                  ? <a href="#comparar" className="button button-secondary">{compareLabel}</a>
+                  : <button type="button" className="button button-secondary" disabled>{compareLabel}</button>}
               </footer>
-              {selected.length > 0 && <div className="flex justify-end mt-4">
-                <a href="#comparar" className="button button-secondary"><Columns2 size={18} aria-hidden="true" />
-                  Consultar selección ({selected.length})
-                </a>
-              </div>}
             </>
           )}
         </section>
@@ -126,17 +159,45 @@ export function App() {
           analysisAvailable={catalog?.analysisAvailable ?? false} />
 
         <section id="metodologia" className="method-section" aria-labelledby="method-title">
-          <h2 className="section-title" id="method-title">Metodología</h2>
-          <div className="grid gap-6 mt-6 md:grid-cols-3">
-            <MethodItem icon={FileText} title="Documentos de origen">El catálogo reúne los PDF del 29N aportados al proyecto. Cada ficha indica el año de su edición y enlaza al archivo original.</MethodItem>
-            <MethodItem icon={ListChecks} title="Búsqueda por tema">La búsqueda ordena los fragmentos por coincidencias con el tema y muestra la página del PDF.</MethodItem>
-            <MethodItem icon={ShieldCheck} title="Propuestas con referencias">La IA selecciona hasta tres citas de medidas explícitas por programa. Cada cita se comprueba con el texto extraído y enlaza a la página del PDF original.</MethodItem>
+          <h2 className="section-title" id="method-title">¿Cómo funciona InfoElection?</h2>
+          <p className="muted mt-2">Descubre de dónde procede la información y cómo se elaboran las comparaciones.</p>
+          <div className="mt-5 grid gap-5 min-[36rem]:grid-cols-3">
+            <MethodItem icon={FileStack} title="Documentos originales">
+              Utilizamos los programas del 29N de 2026 de cuatro formaciones. Puedes consultar y descargar cada PDF desde el catálogo.
+            </MethodItem>
+            <MethodItem icon={Search} title="Búsqueda inteligente">
+              La búsqueda usa palabras clave, sinónimos y temas relacionados para encontrar fragmentos en los programas.
+            </MethodItem>
+            <MethodItem icon={ShieldCheck} title="Información verificable">
+              La IA selecciona hasta tres citas de medidas explícitas por programa. Cada cita se comprueba con el texto del programa y enlaza a la página del PDF original.
+            </MethodItem>
+          </div>
+          <div className="method-notes">
+            <div>
+              <h3><Scale size={18} aria-hidden="true" /> Independencia y transparencia</h3>
+              <p className="muted mt-2">InfoElection es un proyecto independiente de las instituciones públicas con una finalidad exclusivamente informativa. Aplica los mismos criterios de búsqueda y selección a todas las formaciones.</p>
+              <p className="muted mt-2">Las comparaciones facilitan el acceso a los programas para que cada persona pueda formarse su propia opinión y decidir su voto.</p>
+            </div>
+            <div>
+              <h3><Info size={18} aria-hidden="true" /> Limitaciones</h3>
+              <p className="muted mt-2">
+                Una propuesta que figure en el programa puede quedar fuera de los resultados. Consulta los{' '}
+                <a href="#programas" className="font-semibold text-[var(--secondary)] underline-offset-4 hover:underline">PDF completos</a>{' '}
+                para ampliar la búsqueda.
+              </p>
+            </div>
           </div>
         </section>
       </main>
 
       <footer className="site-footer">
-        <div className="shell flex flex-wrap justify-between items-center gap-5"><Brand /><a className="text-link" href="#inicio">Volver al inicio</a></div>
+        <div className="shell flex flex-wrap items-center justify-between gap-5">
+          <div className="grid gap-2">
+            <Brand />
+            <small className="muted text-xs">© 2026 InfoElection · Proyecto independiente</small>
+          </div>
+          <a className="text-link" href="#inicio">Volver al inicio</a>
+        </div>
       </footer>
     </>
   );
@@ -149,24 +210,34 @@ function Brand() {
   </a>;
 }
 
+function CatalogCheckbox({ label, checked, disabled, mixed = false, iconOnly = false, onChange }: {
+  label: string; checked: boolean; disabled: boolean; mixed?: boolean; iconOnly?: boolean; onChange: (checked: boolean) => void;
+}) {
+  const Icon = mixed ? Minus : Check;
+  return <label className="catalog-checkbox" data-icon-only={iconOnly}>
+    <input type="checkbox" className="sr-only" checked={checked} disabled={disabled}
+      ref={(input) => { if (input) input.indeterminate = mixed; }}
+      onChange={(event) => onChange(event.currentTarget.checked)} />
+    <span className="catalog-check" aria-hidden="true"><Icon size={13} strokeWidth={3} /></span>
+    <span className={iconOnly ? 'sr-only' : undefined}>{label}</span>
+  </label>;
+}
+
 function ProgramCard({ program, checked, disabled, onToggle }: {
   program: Program; checked: boolean; disabled: boolean; onToggle: () => void;
 }) {
   return <article className="program-card" data-selected={checked}>
     <div className="flex items-center justify-between gap-3">
       <span className="party-mark">{program.abbreviation}</span>
-      <span className="file-meta"><FileText size={15} aria-hidden="true" /> {program.pageCount} págs.</span>
+      <CatalogCheckbox label={`Comparar ${program.party}`} checked={checked} disabled={disabled} onChange={onToggle} iconOnly />
     </div>
     <h3>{program.party}</h3>
-    <p className="program-title">{program.title}<span className="mt-1 block text-sm">{programYear(program)}</span></p>
+    <p className="program-meta">{programYear(program)} · {program.pageCount} {program.pageCount === 1 ? 'página' : 'páginas'}</p>
     <div className="card-footer">
       <a href={pdfUrl(program.id)} target="_blank" rel="noreferrer" className="text-link"
-        aria-label={`Ver PDF de ${program.party}`}>Ver PDF</a>
-      <label className="card-choice">
-        <input type="checkbox" checked={checked} disabled={disabled} onChange={onToggle}
-          aria-label={`Comparar ${program.party}`} />
-        Comparar
-      </label>
+        aria-label={`Ver programa PDF de ${program.party}`}>
+        <FileText size={15} aria-hidden="true" /> Ver programa PDF <ExternalLink size={13} aria-hidden="true" />
+      </a>
     </div>
   </article>;
 }
@@ -175,7 +246,7 @@ function MethodItem({ icon: Icon, title, children }: {
   icon: typeof FileText; title: string; children: string;
 }) {
   return <article className="method-item">
-    <Icon size={22} aria-hidden="true" />
+    <Icon size={20} aria-hidden="true" />
     <h3>{title}</h3>
     <p className="muted">{children}</p>
   </article>;
