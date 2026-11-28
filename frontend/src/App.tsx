@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { errorMessage, pdfUrl, programYear, request } from './api';
 import type { Catalog, Program } from './api';
 import { ComparisonPanel } from './ComparisonPanel';
+import { cookiePolicyPath } from './cookieAnalytics';
 import { PopularTopics } from './PopularTopics';
 import { TopicCarousel } from './TopicCarousel';
 
@@ -14,7 +15,7 @@ const congress2023Votes = new Map([
   ['vox', 3_057_000],
 ]);
 
-export function App() {
+export function App({ onOpenCookiePreferences }: { onOpenCookiePreferences?: () => void }) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catalogError, setCatalogError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -205,7 +206,13 @@ export function App() {
             <Brand />
             <small className="muted text-xs">© 2026 InfoElection · Proyecto independiente</small>
           </div>
-          <a className="text-link" href="#inicio">Volver al inicio</a>
+          <nav className="site-footer-links" aria-label="Información del sitio">
+            <a className="text-link" href={cookiePolicyPath}>Política de cookies</a>
+            {onOpenCookiePreferences && (
+              <button type="button" className="text-link" onClick={onOpenCookiePreferences}>Preferencias de cookies</button>
+            )}
+            <a className="text-link" href="#inicio">Volver al inicio</a>
+          </nav>
         </div>
       </footer>
     </>

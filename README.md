@@ -140,6 +140,12 @@ Cloudflare Pages usa por defecto la API de InfoElection en Render. Si quieres us
 
 Añade el origen publicado del frontend a `CORS_ORIGIN` en la API. Si usas varios dominios o vistas previas, añade sus orígenes exactos separados por comas. [`frontend/public/_headers`](frontend/public/_headers) aplica en Pages la política contra la incrustación en marcos y la caché de los recursos con huella de compilación. [Cabeceras de Pages](https://developers.cloudflare.com/pages/configuration/headers/)
 
+#### Cookies y Google Analytics
+
+El pie de página enlaza a `/politica-de-cookies`. Para habilitar la medición, configura `VITE_COOKIE_PUBLISHER` con el nombre público que identifica a la persona responsable en las variables de compilación de Cloudflare Pages y vuelve a desplegar. El valor aparece en el aviso y la política. Si la variable está vacía, la medición está desactivada.
+
+La propiedad `G-PJD1B4BH5E` se carga tras aceptar las cookies de análisis. La elección se recuerda durante 180 días y se puede cambiar desde el pie de página. [Guía sobre el uso de las cookies de la AEPD](https://www.aepd.es/guias/guia-cookies.pdf) · [Modo de consentimiento básico de Google](https://developers.google.com/tag-platform/security/concepts/consent-mode)
+
 ## Documentos y almacenamiento
 
 - [`backend/pe/catalog.json`](backend/pe/catalog.json) identifica los PDF del catálogo, su edición y número de páginas.

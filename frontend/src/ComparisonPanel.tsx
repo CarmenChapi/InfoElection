@@ -1,4 +1,4 @@
-import { ChevronDown, Columns2, FileText, LoaderCircle, Search, Sparkles } from 'lucide-react';
+import { ChevronDown, Columns2, FileText, Search, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { errorMessage, programYear, request } from './api';
@@ -36,10 +36,7 @@ export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, b
   const catalogStatus = catalogLoading ? 'Cargando programas…'
     : programs.length > 0 && !analysisAvailable ? 'El análisis con IA no está disponible. Puedes usar la búsqueda semántica.' : '';
   let queryStatus = '';
-  if (busy) {
-    queryStatus = currentMode === 'analysis' ? 'Analizando las propuestas de los programas…' : 'Buscando fragmentos en los programas…';
-    if (previousResult) queryStatus += ' Se muestran los resultados de la consulta anterior.';
-  } else if (previousResult) {
+  if (previousResult) {
     queryStatus = 'Se muestran los resultados de la consulta anterior.';
   } else if (result) {
     const count = orderedResults.length;
@@ -97,15 +94,26 @@ export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, b
                 <button className="button button-secondary" type="button" onClick={() => void compare('analysis')}
                   disabled={!ready || !analysisAvailable} aria-disabled={busy || undefined}
                   aria-describedby={catalogStatus ? 'comparison-modes analysis-status' : 'comparison-modes'}>
-                  {busy && currentMode === 'analysis' ? <LoaderCircle size={18} className="animate-spin" /> : <Sparkles size={18} />}
+                  <Sparkles size={18} aria-hidden="true" />
                   {busy && currentMode === 'analysis' ? 'Comparando…' : 'Comparar con IA'}
                 </button>
                 <button className="button button-outline" type="submit" disabled={!ready} aria-disabled={busy || undefined}
                   aria-describedby="comparison-modes">
-                  {busy && currentMode === 'excerpts' ? <LoaderCircle size={18} className="animate-spin" /> : <Search size={18} />}
+                  <Search size={18} aria-hidden="true" />
                   {busy && currentMode === 'excerpts' ? 'Buscando…' : 'Búsqueda semántica'}
                 </button>
               </div>
+            </div>
+            <div className="comparison-feedback" role="status">
+              {busy ? (
+                <div className="comparison-loading">
+                  <p className="font-bold">
+                    {currentMode === 'analysis' ? 'Analizando las propuestas con IA…' : 'Buscando fragmentos en los programas…'}
+                  </p>
+                  {queryStatus && <p className="muted">{queryStatus}</p>}
+                  <div className="comparison-loading-track" aria-hidden="true" />
+                </div>
+              ) : <p className="muted">{queryStatus}</p>}
             </div>
             <p id="comparison-modes" className="muted mt-2 text-sm">
               <strong>Comparar con IA</strong> resume y contrasta las propuestas. <strong>Búsqueda semántica</strong> muestra los textos originales y sus páginas.
@@ -142,10 +150,7 @@ export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, b
         {error && <p role="alert" className="notice notice-error mt-4">{error}</p>}
         <p className="comparison-source-note muted"><FileText size={15} aria-hidden="true" /> Cotejamos las citas con el texto del PDF y enlazamos a la página original.</p>
       </form>
-      <div className="comparison-feedback">
-        <p className="muted" role="status">{queryStatus}</p>
-        {result && <a className="text-link" href="#resultados-comparacion">Ir a resultados</a>}
-      </div>
+      {result && <a className="text-link comparison-results-link" href="#resultados-comparacion">Ir a resultados</a>}
       {result && (
         <ComparisonResults key={completedQueries} {...result} programs={orderedResults} />
       )}
