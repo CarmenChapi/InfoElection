@@ -148,16 +148,23 @@
       "pensión",
       "pensiones",
       "jubilación",
+      "jubilación anticipada",
       "jubilados",
       "pensionistas",
       "seguridad social",
       "cotizaciones",
       "pensionista"
     ],
+    "distinctMeanings": ["pensión de alimentos", "pensiones de alimentos", "pensión alimenticia", "pensiones alimenticias"],
     "synonyms": [
       [
         "pensión",
         "pensiones"
+      ],
+      [
+        "jubilación anticipada",
+        "jubilaciones anticipadas",
+        "anticipar la jubilación"
       ]
     ]
   },
@@ -421,11 +428,45 @@
       "violencia machista",
       "mujeres",
       "brecha salarial",
-      "lgtbi",
       "trans",
       "aborto",
       "derechos reproductivos",
       "trata"
+    ]
+  },
+  "lgtbi": {
+    "keywords": [
+      "orientación sexual",
+      "identidad de género",
+      "diversidad sexual",
+      "homofobia",
+      "transfobia"
+    ],
+    "synonyms": [
+      [
+        "lgtb",
+        "lgbt",
+        "lgtbi",
+        "lgbti",
+        "lgtbq",
+        "lgbtq",
+        "lgtbiq",
+        "lgbtqi",
+        "lgbtiq",
+        "lgtbiqa",
+        "lgtbqia",
+        "lgbtqia"
+      ],
+      [
+        "lgtbfobia",
+        "lgbtfobia",
+        "lgtbifobia",
+        "lgtbqaifobia",
+        "lgtbifóbica",
+        "lgtbifóbico",
+        "lgtbifóbicas",
+        "lgtbifóbicos"
+      ]
     ]
   },
   "administracion": {

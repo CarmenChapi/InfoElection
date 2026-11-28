@@ -4,8 +4,9 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { errorMessage, pdfUrl, programYear, request } from './api';
+import { errorMessage, programYear, request } from './api';
 import type { Comparison, Mode, Program } from './api';
+import { ComparisonResults } from './ComparisonResults';
 
 const suggestedTopics = [
   { name: 'Vivienda', icon: House },
@@ -19,8 +20,6 @@ const suggestedTopics = [
 ];
 const topicIcons = new Map(suggestedTopics.map(({ name, icon }) => [name.toLocaleLowerCase('es'), icon]));
 const popularTopicLimit = 3;
-type ProgramResult = Comparison['programs'][number];
-type Sources = ProgramResult['excerpts'];
 
 export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, catalogLoading, analysisAvailable }: {
   programs: Program[];
@@ -179,93 +178,8 @@ export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, cat
         {result && <a className="text-link" href="#resultados-comparacion">Ir a resultados</a>}
       </div>
       {result && (
-        <section className="mt-6" aria-labelledby="resultados-comparacion">
-          <h3 id="resultados-comparacion" className="results-title" tabIndex={-1}>
-            {result.mode === 'analysis' ? 'Propuestas citadas' : 'Fragmentos'} sobre «{result.topic}»
-          </h3>
-          {orderedResults.length > 1 && (
-            <nav className="result-navigation" aria-label="Resultados por formación">
-              {orderedResults.map(({ program }) => (
-                <a key={program.id} href={`#resultado-${program.id}`} aria-label={`Ir al resultado de ${program.party}`}>
-                  {program.abbreviation}
-                </a>
-              ))}
-            </nav>
-          )}
-          <div key={completedQueries} className="mt-4 grid gap-4 md:grid-cols-2">
-            {orderedResults.map((entry) => <ResultCard key={entry.program.id} entry={entry} mode={result.mode} />)}
-          </div>
-        </section>
+        <ComparisonResults key={completedQueries} topic={result.topic} mode={result.mode} programs={orderedResults} />
       )}
     </section>
   );
-}
-
-function ExcerptSource({ program, page, section }: { program: Program; page: number; section?: string }) {
-  return <div className="mt-2">
-    {section && <p className="text-sm"><span className="muted">Sección</span> <span className="font-semibold">«{section}»</span></p>}
-    <a className="text-link" href={pdfUrl(program.id, page)} target="_blank" rel="noreferrer"
-      aria-label={`Página ${page} del PDF «${program.title}». ${programYear(program)}`}>
-      <FileText size={16} aria-hidden="true" /> Página {page} del PDF original
-    </a>
-  </div>;
-}
-
-function ResultCard({ entry, mode }: { entry: ProgramResult; mode: Mode }) {
-  const { program, excerpts, proposals } = entry;
-  const citations = mode === 'analysis' ? proposals.map(({ page, evidence, section }) => ({ page, text: evidence, section })) : [];
-  return <article id={`resultado-${program.id}`} className="result-card" tabIndex={-1} aria-labelledby={`resultado-titulo-${program.id}`}>
-    <div className="flex items-center gap-3">
-      <span className="party-mark">{program.abbreviation}</span>
-      <div className="min-w-0 break-words">
-        <h4 id={`resultado-titulo-${program.id}`} className="font-extrabold">{program.party}</h4>
-        <p className="muted text-sm">{program.title} · {programYear(program)}</p>
-      </div>
-    </div>
-    {excerpts.length === 0 ? (
-      <div className="mt-4">
-        <p className="muted">La búsqueda devolvió 0 fragmentos para este tema en este programa.</p>
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
-          <a className="text-link" href="#topic">Probar otra expresión</a>
-          <a className="text-link" href={pdfUrl(program.id)} target="_blank" rel="noreferrer"
-            aria-label={`Abrir programa completo de ${program.party}`}>
-            <FileText size={16} aria-hidden="true" /> Abrir programa completo
-          </a>
-        </div>
-      </div>
-    ) : (
-      <>
-        {mode === 'analysis' && !citations.length && (
-          <p className="muted mt-4">El análisis devolvió 0 citas cotejadas. Estos son los fragmentos consultados.</p>
-        )}
-        <SourcePreview program={program} sources={citations.length ? citations : excerpts} quoted={citations.length > 0} />
-        {citations.length > 0 && (
-          <details className="mt-3">
-            <summary>Fragmentos consultados ({excerpts.length})</summary>
-            <SourceList program={program} sources={excerpts} />
-          </details>
-        )}
-      </>
-    )}
-  </article>;
-}
-
-function SourcePreview({ program, sources, quoted }: { program: Program; sources: Sources; quoted: boolean }) {
-  return <>
-    <SourceList program={program} sources={sources.slice(0, 1)} quoted={quoted} />
-    {sources.length > 1 && (
-      <details className="mt-3">
-        <summary>Ver más {quoted ? 'citas' : 'fragmentos'} ({sources.length - 1})</summary>
-        <SourceList program={program} sources={sources.slice(1)} quoted={quoted} />
-      </details>
-    )}
-  </>;
-}
-
-function SourceList({ program, sources, quoted = false }: { program: Program; sources: Sources; quoted?: boolean }) {
-  return <ul className="sources">
-    {sources.map(({ page, text, section }) => <li key={`${page}-${text}`}>
-      <blockquote>{quoted ? `«${text}»` : text}</blockquote><ExcerptSource program={program} page={page} section={section} />
-    </li>)}
-  </ul>;
 }

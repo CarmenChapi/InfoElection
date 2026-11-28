@@ -39,7 +39,8 @@ test('topicIndex localiza un fragmento etiquetado usando el texto original de su
 
   assert.deepEqual(search('arrendamiento', pages), []);
   const [excerpt] = search('arrendamiento', pages, { index, sections: [{ page: 14, title: 'Medidas', anchor: null }] });
-  assert.deepEqual(excerpt, { page: 14, text: original, section: 'Medidas' });
+  assert.deepEqual(excerpt, { page: 14, text: original, section: 'Medidas', related: true });
+  assert.deepEqual(search('arrendamiento', pages, { mode: 'analysis', index }), []);
 });
 
 test('prioriza una coincidencia específica aunque no esté etiquetada', () => {
@@ -76,4 +77,56 @@ test('ignora fragmentos etiquetados que no se pueden localizar en su página', (
 test('las palabras clave se comparan como palabras completas', () => {
   const pages = [{ page: 12, text: 'La medida se adoptará al amparo de la Constitución.' }];
   assert.deepEqual(search('paro', pages), []);
+});
+
+test('da prioridad al tema específico de una pregunta escrita como una frase', () => {
+  const pages = [
+    { page: 9, text: 'Los partidos políticos podrán participar en el consejo.' },
+    { page: 10, text: 'Aumentaremos el presupuesto de vivienda para rehabilitar edificios.' },
+    { page: 11, text: 'Ampliaremos las ayudas a las familias que vivan en alquiler.' },
+  ];
+  const topic = '¿Qué proponen los partidos sobre el alquiler de vivienda?';
+  assert.deepEqual(search(topic, pages).map(({ page }) => page), [11]);
+  assert.deepEqual(search(topic, pages, { mode: 'analysis' }).map(({ page }) => page), [11]);
+});
+
+test('distingue las pensiones de jubilación de las pensiones de alimentos', () => {
+  const pages = [
+    { page: 20, text: 'Se garantizará el cobro de la pensión de alimentos a las familias.' },
+    { page: 21, text: 'Revalorizaremos las pensiones de jubilación conforme al IPC.' },
+  ];
+  assert.deepEqual(search('Pensiones', pages).map(({ page }) => page), [21]);
+  assert.deepEqual(search('Pensión de alimentos', pages).map(({ page }) => page), [20]);
+});
+
+test('evita coincidencias que solo contienen un calificativo de la consulta', () => {
+  const pages = [
+    { page: 20, text: 'Se agilizará la convocatoria anticipada de elecciones.' },
+    { page: 21, text: 'Regularemos la jubilación anticipada en los trabajos penosos.' },
+    { page: 22, text: 'Apoyaremos el traspaso de negocios de autónomos tras su jubilación.' },
+  ];
+  assert.deepEqual(search('jubilación anticipada', pages).map(({ page }) => page), [21]);
+});
+
+test('busca LGTB y sus variantes como un tema específico', () => {
+  const pages = [
+    { page: 15, text: 'Ampliaremos las medidas de igualdad salarial.' },
+    { page: 24, text: 'Reforzaremos la protección de las personas LGTBI.' },
+    { page: 25, text: 'Promoveremos la participación de las personas LGTBIQA+.' },
+  ];
+  for (const topic of ['lgtb', 'LGBT', 'LGTBI', 'LGTBIQ+', 'LGBTQIA+']) {
+    assert.deepEqual(createSearchQuery(topic).categories, ['lgtbi']);
+    assert.deepEqual(search(topic, pages).map(({ page }) => page), [24, 25]);
+  }
+});
+
+test('recupera menciones a la LGTBIfobia como contexto para LGTB', () => {
+  const page = { page: 35, text: 'Continuaremos luchando contra la LGTBIfobia.' };
+  for (const mode of ['analysis', 'excerpts']) {
+    assert.deepEqual(search('lgtb', [page], { mode }), [{ ...page, section: undefined, related: true }]);
+  }
+  const generic = { page: 36, text: 'Garantizaremos la igualdad de trato de las mujeres.' };
+  assert.deepEqual(search('lgtb', [generic]), []);
+  const rights = { page: 37, text: 'Presentaremos un plan de igualdad para las personas LGTBI.' };
+  assert.deepEqual(search('lgtbifobia', [page, rights]).map(({ page }) => page), [35]);
 });
