@@ -1,50 +1,126 @@
 # InfoElection
 
-Aplicación en español para consultar programas electorales y comparar propuestas por tema. El catálogo reúne los cuatro PDF del 29N de 2026 aportados en [`backend/pe`](backend/pe). Las referencias indican el número de página del archivo PDF.
+InfoElection permite consultar los programas electorales incluidos en el catálogo del 29N de 2026 y comparar propuestas por tema. Las referencias enlazan a las páginas físicas de los PDF originales.
 
-El frontend usa React, TypeScript, Vite y Tailwind CSS. La API usa Node.js, Express y `pdf-parse`. Los metadatos y el texto extraído se guardan en JSON. La búsqueda semántica recupera fragmentos originales. El análisis con IA los usa para redactar un resumen, presentar medidas y señalar similitudes y diferencias con referencias a las páginas del PDF.
+| Modo | Resultado |
+| --- | --- |
+| **Búsqueda semántica** | Fragmentos originales y sus referencias. Combina palabras clave, sinónimos e índices temáticos con el texto extraído de los PDF. |
+| **Comparar con IA** | Resumen, propuestas por formación, similitudes y diferencias. Cada afirmación muestra sus referencias y la evidencia documental se puede desplegar. |
+
+El frontend usa React, TypeScript, Vite y Tailwind CSS. El backend usa Node.js, Express y `pdf-parse`. Los PDF y sus metadatos se versionan en el repositorio. OpenAI y PostgreSQL se habilitan por separado.
 
 ## Desarrollo local
 
-Con Node.js 22.13 o superior, ejecuta desde la raíz:
+Usa la versión de Node.js indicada en [`.node-version`](.node-version) y ejecuta desde la raíz del repositorio.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-La aplicación está en `http://localhost:5173` y la API escucha en `http://127.0.0.1:3001`. El proxy de Vite conecta ambos servicios. El catálogo y la búsqueda de fragmentos funcionan desde el primer arranque. Usa `node --test backend/test/search.test.js backend/test/analysis.test.js` para ejecutar los tests de búsqueda y análisis. `npm run build` verifica TypeScript y compila el frontend en `frontend/dist`.
+El frontend escucha en `http://localhost:5173` y la API en `http://127.0.0.1:3001`. Vite reenvía las peticiones de `/api` al backend. Si solo necesitas la API, ejecuta `npm start` desde la raíz.
 
-Para habilitar el análisis, copia [`backend/.env.example`](backend/.env.example) a `backend/.env`, configura `OPENAI_API_KEY` y reinicia la API. El modelo se puede cambiar con `OPENAI_MODEL`. La clave reside en el backend. Al elegir **Comparar con IA**, se envían el tema y hasta seis fragmentos por documento a OpenAI, con sus números de página. [Guía de la API de OpenAI](https://developers.openai.com/api/docs/quickstart)
+Para configurar el backend local, crea `backend/.env` a partir de [`backend/.env.example`](backend/.env.example). Los archivos de ejemplo contienen los nombres de las variables. Las credenciales se guardan en el archivo local ignorado por Git o en los secretos del servicio de despliegue.
 
-## Análisis y límites de uso
+## Configuración del backend
 
-Cada consulta de análisis con evidencia usa una sola llamada a OpenAI. El servidor coteja hasta tres citas por programa y admite afirmaciones cuya evidencia referenciada supera la comprobación. Las similitudes y diferencias requieren referencias válidas de al menos dos programas. La búsqueda ignora mayúsculas y tildes, prioriza las coincidencias con la consulta e incluye sinónimos y términos relacionados del diccionario. Consulta también el texto de todas las páginas para recuperar pasajes que quedaron sin etiqueta. La app indica cuándo la información encontrada es insuficiente. Las fichas y los resultados muestran el año de la edición del PDF.
+| Variable | Uso |
+| --- | --- |
+| `OPENAI_API_KEY` | Habilita el análisis con IA cuando el límite de llamadas es mayor que cero. |
+| `OPENAI_MODEL` | Modelo de análisis. Por defecto, `gpt-4.1-mini`. |
+| `OPENAI_DAILY_REQUEST_LIMIT` | Máximo de llamadas efectivas a OpenAI en una ventana de 24 horas. Por defecto, `30`. El valor `0` desactiva el análisis. |
+| `DATABASE_URL` | Conexión a PostgreSQL para las estadísticas de temas. Con Neon, usa la URL agrupada que genera la CLI. |
+| `DATABASE_URL_UNPOOLED` | Conexión directa para las migraciones de Neon. Si falta, la migración usa `DATABASE_URL`. |
+| `CORS_ORIGIN` | Orígenes exactos del frontend, separados por comas. En producción usa la URL HTTPS, sin ruta ni barra final. |
+| `PORT` / `HOST` | Configuración de escucha. Por defecto, puerto `3001` y host `127.0.0.1` en local o `0.0.0.0` en producción. Render proporciona `PORT`. |
+| `TRUST_PROXY` | Número de saltos de proxy en los que confía Express. El Blueprint de Render configura `1` para los límites por IP. |
+| `DATA_DIR` | Directorio de escritura para la caché de PDF y el registro del límite de IA. Por defecto, `backend/data`. |
+| `TEST_DATABASE_URL` | Conexión a una base de pruebas. Solo se usa en el conjunto de tests de PostgreSQL. |
 
-Se permiten hasta cinco solicitudes de análisis por dirección IP cada 15 minutos. `OPENAI_DAILY_REQUEST_LIMIT` limita las llamadas efectivas a OpenAI a 30 en las últimas 24 horas por defecto. El valor `0` desactiva el análisis. Una búsqueda sin fragmentos coincidentes evita la llamada, y las solicitudes de análisis idénticas reutilizan resultados durante una hora mientras siga activa la instancia. El límite global se registra en `analysis-budget.json` dentro de `DATA_DIR`. Un disco persistente conserva el registro tras reinicios y despliegues del backend.
+### Estadísticas de temas
 
-## Estadísticas de temas
+Con el repositorio vinculado a Neon, ejecuta `neon deploy` desde la raíz. La CLI guarda `DATABASE_URL` y `DATABASE_URL_UNPOOLED` en `.env.local` o en `.env` si ya existe. Express conserva el controlador `pg` y usa la URL agrupada en las peticiones. La migración usa la conexión directa. [Conexión a PostgreSQL con Neon](https://neon.com/docs/connect/connect-from-any-app) · [Conexiones agrupadas](https://neon.com/docs/connect/connection-pooling)
 
-Configura `DATABASE_URL` en `backend/.env` con la URL de PostgreSQL. Ejecuta `npm run db:migrate -w backend` desde la raíz para crear la tabla `topic_statistics` y reinicia la API. En Render, configura `DATABASE_URL` como variable del servicio y ejecuta la migración contra esa base.
+El backend lee primero las variables del proceso, luego `.env.local` y `.env` de la raíz, y finalmente `backend/.env`. Aplica la migración desde la raíz del repositorio. Puede volver a ejecutarse con datos existentes.
 
-- `POST /api/compare` incrementa una vez el contador del tema cuando la comparación termina correctamente, tanto en la búsqueda de fragmentos como en el análisis con IA. El contador agrupa las diferencias de mayúsculas y espacios.
-- `GET /api/statistics/topics` devuelve todos los temas en orden descendente por consultas.
-- `GET /api/statistics/topics/top` devuelve hasta cinco temas siguiendo el mismo orden. El parámetro `limit` acepta un entero del 1 al 5. Usa `GET /api/statistics/topics/top?limit=3` para mostrar tres temas.
+```sh
+npm run db:migrate -w backend
+```
 
-Ambas rutas de estadísticas devuelven un objeto `topics` con filas que incluyen `topic`, `total_searches` y `updated_at`. Un empate se ordena por nombre del tema. Si falta `DATABASE_URL`, el comparador queda disponible y las rutas de estadísticas devuelven `503`.
+Cada comparación completada intenta registrar una consulta mediante un incremento atómico en PostgreSQL. El contador agrupa variantes de mayúsculas y espacios. El ranking público se ordena por frecuencia descendente y, en caso de empate, por tema. Si PostgreSQL está sin configurar o no está disponible, las comparaciones siguen funcionando y las rutas de estadísticas responden con `503`.
 
-### Pruebas de PostgreSQL
+### Evidencia y consumo de IA
 
-Configura `TEST_DATABASE_URL` en `backend/.env` con una base PostgreSQL de pruebas cuyo usuario pueda crear esquemas. Desde la raíz, ejecuta `npm run test:db`. Cada ejecución crea un esquema temporal, levanta la API en un puerto libre y simula OpenAI. Al terminar, elimina el esquema y los archivos generados para la prueba.
+El análisis reutiliza la recuperación de fragmentos. Envía el tema y hasta seis fragmentos por programa a OpenAI en una sola llamada. El servidor coteja hasta tres citas por formación con el texto recuperado y sus páginas. Las similitudes y diferencias requieren referencias verificadas de al menos dos programas. Una consulta con evidencia insuficiente se indica expresamente en la interfaz.
 
-## Cloudflare Pages y Render
+La API admite hasta 30 consultas por IP cada cinco minutos y hasta cinco solicitudes de análisis con IA por IP cada 15 minutos. Las consultas de análisis sin fragmentos evitan la llamada a OpenAI. Un análisis idéntico reutiliza su resultado durante una hora en la misma instancia. El presupuesto de llamadas se registra en `analysis-budget.json` dentro de `DATA_DIR`.
 
-1. Crea el servicio web de Render desde [`render.yaml`](render.yaml), o usa los comandos de compilación y arranque del archivo al configurarlo manualmente. Configura `OPENAI_API_KEY` si quieres habilitar el análisis. [Node y Express en Render](https://render.com/docs/deploy-node-express-app)
-2. Conecta el mismo repositorio a un proyecto de **Cloudflare Pages**. Usa la raíz del repositorio, `npm run build` como comando de compilación y `frontend/dist` como directorio de salida. Configura `VITE_API_URL` con la URL HTTPS del backend. El archivo [`wrangler.toml`](wrangler.toml) permite también desplegar `frontend/dist` con la CLI de Pages. [React en Cloudflare Pages](https://developers.cloudflare.com/pages/framework-guides/deploy-a-react-site/)
-3. Configura `CORS_ORIGIN` en Render con el origen HTTPS del frontend. Para permitir varios orígenes exactos, sepáralos con comas. Redepliega cada servicio tras configurar sus variables.
+## API HTTP
 
-## Almacenamiento
+| Método y ruta | Resultado |
+| --- | --- |
+| `GET /api/health` | Estado del proceso. |
+| `GET /api/programs` | Catálogo de programas e indicador de disponibilidad de IA. |
+| `GET /api/programs/:id/pdf` | PDF original. El lector puede abrir una página con `#page=N`. |
+| `POST /api/compare` | Resultados del tema por programa. Acepta entre uno y cuatro identificadores distintos y un tema de 2 a 80 caracteres. |
+| `GET /api/statistics/topics` | Todos los temas registrados y sus frecuencias. |
+| `GET /api/statistics/topics/top?limit=3` | Temas más consultados. Acepta un límite de 1 a 5 y devuelve hasta cinco si se omite. |
 
-El catálogo está en `backend/pe/catalog.json`. El diccionario `topics.json` y los índices temáticos de los cuatro programas se incluyen en `backend/pe/topic-index`. Las etiquetas localizan fragmentos en el texto del PDF original. Por defecto, ese texto se extrae en la primera consulta y se conserva en `backend/data/index`. `DATA_DIR` cambia la carpeta donde se guardan el índice de texto y el registro del límite de IA.
+Ejemplo de búsqueda de fragmentos contra la API local.
 
-El Blueprint usa el plan gratuito de Render con disco efímero. Para conservar el índice y el registro del límite de IA entre despliegues y reinicios, adjunta un disco persistente en un plan compatible y configura `DATA_DIR` en su ruta de montaje. El almacenamiento JSON está diseñado para una instancia de la API. [Discos persistentes de Render](https://render.com/docs/disks)
+```sh
+curl -fsS http://127.0.0.1:3001/api/compare \
+  -H 'Content-Type: application/json' \
+  -d '{"programIds":["pp","psoe"],"topic":"alquiler","mode":"excerpts"}'
+```
+
+Usa `mode: "analysis"` para solicitar la síntesis con IA. Las rutas de estadísticas devuelven `topics` con `topic`, `total_searches` y `updated_at`.
+
+## Pruebas
+
+Ejecuta estos comandos desde la raíz.
+
+| Comando | Cobertura |
+| --- | --- |
+| `npm test` | Recuperación por sinónimos, relevancia, integridad de los PDF e índices, verificación de citas y síntesis con OpenAI simulado. |
+| `npm run test:db` | Migración, API de estadísticas, escrituras concurrentes, orden del ranking y continuidad de las comparaciones si falla el contador. |
+| `npm run build` | Comprobación de TypeScript y compilación en `frontend/dist`. |
+| `npm audit --omit=dev --workspace backend` | Avisos de seguridad de las dependencias de producción del backend. |
+
+Para `npm run test:db`, configura `TEST_DATABASE_URL` con una base PostgreSQL de pruebas cuyo usuario pueda crear esquemas. La suite crea y elimina un esquema propio, usa puertos libres y simula OpenAI. `npm test` se puede ejecutar sin PostgreSQL ni credenciales de OpenAI.
+
+## Despliegue
+
+### Backend en Render
+
+Crea un servicio web Node.js con [`render.yaml`](render.yaml) o usa esta configuración en Render. El directorio raíz debe ser el del repositorio, donde están el lockfile y los workspaces. [Servicios web de Render](https://render.com/docs/web-services) · [Soporte para monorepos](https://render.com/docs/monorepo-support)
+
+| Ajuste | Valor |
+| --- | --- |
+| Directorio raíz | Raíz del repositorio |
+| Comando de compilación | `npm ci --omit=dev --workspace backend` |
+| Comando de arranque | `npm start` |
+| Ruta de salud | `/api/health` |
+| Entorno | `NODE_ENV=production` y `TRUST_PROXY=1` |
+| Origen del frontend | `CORS_ORIGIN=https://tu-sitio.pages.dev` |
+
+Configura `OPENAI_API_KEY` y la `DATABASE_URL` agrupada de Neon como secretos del servicio si habilitas esas funciones. En el plan gratuito, ejecuta la migración desde tu equipo con la URL directa de Neon. Render ofrece comandos de predespliegue en los servicios de pago. [Fases del despliegue en Render](https://render.com/docs/deploys)
+
+Después del despliegue, comprueba el estado y el catálogo con la URL pública del servicio.
+
+```sh
+curl -fsS https://tu-api.onrender.com/api/health
+curl -fsS https://tu-api.onrender.com/api/programs
+```
+
+### Frontend en Cloudflare Pages
+
+Configura el proyecto desde la raíz del repositorio, con `npm run build` como comando de compilación y `frontend/dist` como directorio de salida. Añade `VITE_API_URL` con el origen HTTPS del backend, por ejemplo `https://tu-api.onrender.com`. La URL se integra al compilar. El origen publicado del frontend debe figurar en `CORS_ORIGIN` del backend. El directorio de salida también figura en [`wrangler.toml`](wrangler.toml). [Configuración de compilación de Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/build-configuration/)
+
+## Documentos y almacenamiento
+
+- [`backend/pe/catalog.json`](backend/pe/catalog.json) identifica los PDF del catálogo, su edición y número de páginas.
+- [`backend/pe/topic-index/`](backend/pe/topic-index/) contiene el diccionario, los índices temáticos y el manifiesto de verificación. Al sustituir un PDF, actualiza su catálogo, índice, secciones y manifiesto.
+- El texto extraído se guarda en `DATA_DIR/index` a partir de la primera consulta. El registro del límite diario se conserva en el mismo directorio base y la caché de resultados de IA vive en memoria.
+
+El Blueprint usa una instancia gratuita de Render con almacenamiento de archivos efímero. El índice y el registro del límite de IA pueden perderse tras reinicios o despliegues. Para conservar ambos, usa un plan compatible con disco persistente y configura `DATA_DIR` en la ruta de montaje. El límite basado en JSON está diseñado para una instancia del backend. [Discos persistentes en Render](https://render.com/docs/disks)

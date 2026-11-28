@@ -98,6 +98,7 @@ describe('Estadísticas de temas con PostgreSQL', { timeout: 60_000 }, () => {
     env = {
       ...process.env,
       DATABASE_URL: scopedUrl.href,
+      DATABASE_URL_UNPOOLED: scopedUrl.href,
       DATA_DIR: dataDir,
       HOST: '127.0.0.1',
       PORT: '0',
@@ -136,9 +137,12 @@ describe('Estadísticas de temas con PostgreSQL', { timeout: 60_000 }, () => {
     assert.deepEqual(await request(statisticsPath + '/top?limit=3'), { topics: [] });
   });
 
-  it('permite volver a aplicar la migración con datos existentes', async () => {
+  it('permite volver a aplicar la migración con datos existentes mediante la conexión directa', async () => {
     await database.query('INSERT INTO topic_statistics (topic) VALUES ($1)', ['vivienda']);
-    await exec(process.execPath, [migrationScript], { env, timeout: 15_000 });
+    await exec(process.execPath, [migrationScript], {
+      env: { ...env, DATABASE_URL: 'postgresql://127.0.0.1:1/invalid' },
+      timeout: 15_000,
+    });
     const { topics } = await request(statisticsPath);
     assert.equal(topics.length, 1);
     assert.equal(topics[0].topic, 'vivienda');
@@ -188,6 +192,19 @@ describe('Estadísticas de temas con PostgreSQL', { timeout: 60_000 }, () => {
     ]);
     assert.deepEqual(await request(statisticsPath + '/top?limit=3'), { topics: topics.slice(0, 3) });
     assert.deepEqual(await request(statisticsPath + '/top'), { topics: topics.slice(0, 5) });
+  });
+
+  it('entrega comparaciones aunque el registro estadístico no esté disponible', async () => {
+    await database.query('ALTER TABLE topic_statistics RENAME TO unavailable_topic_statistics');
+    try {
+      const result = await compare('Vivienda');
+      assert(result.programs[0].excerpts.length > 0);
+      const analysis = await compare('Vivienda', { mode: 'analysis' });
+      assert.deepEqual(analysis.analysis, { summary: [], similarities: [], differences: [] });
+      await request(statisticsPath + '/top', undefined, 503);
+    } finally {
+      await database.query('ALTER TABLE unavailable_topic_statistics RENAME TO topic_statistics');
+    }
   });
 
   it('rechaza límites inválidos en la hotlist', async () => {
