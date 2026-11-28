@@ -92,8 +92,8 @@ export function App() {
           <li>
             <ShieldCheck size={20} aria-hidden="true" />
             <div>
-              <strong>Citas verificadas</strong>
-              <p className="muted">Referencias al PDF</p>
+              <strong>Citas cotejadas con el PDF</strong>
+              <p className="muted">Enlaces a la página original</p>
             </div>
           </li>
           <li>
@@ -156,7 +156,7 @@ export function App() {
         </section>
 
         <ComparisonPanel programs={programs} selected={selected} toggle={toggle} busy={busy} setBusy={setBusy}
-          analysisAvailable={catalog?.analysisAvailable ?? false} />
+          catalogLoading={!catalog && !catalogError} analysisAvailable={catalog?.analysisAvailable ?? false} />
 
         <section id="metodologia" className="method-section" aria-labelledby="method-title">
           <h2 className="section-title" id="method-title">¿Cómo funciona InfoElection?</h2>
