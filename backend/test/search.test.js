@@ -107,3 +107,26 @@ test('evita coincidencias que solo contienen un calificativo de la consulta', ()
   ];
   assert.deepEqual(search('jubilación anticipada', pages).map(({ page }) => page), [21]);
 });
+
+test('busca LGTB y sus variantes como un tema específico', () => {
+  const pages = [
+    { page: 15, text: 'Ampliaremos las medidas de igualdad salarial.' },
+    { page: 24, text: 'Reforzaremos la protección de las personas LGTBI.' },
+    { page: 25, text: 'Promoveremos la participación de las personas LGTBIQA+.' },
+  ];
+  for (const topic of ['lgtb', 'LGBT', 'LGTBI', 'LGTBIQ+', 'LGBTQIA+']) {
+    assert.deepEqual(createSearchQuery(topic).categories, ['lgtbi']);
+    assert.deepEqual(search(topic, pages).map(({ page }) => page), [24, 25]);
+  }
+});
+
+test('recupera menciones a la LGTBIfobia como contexto para LGTB', () => {
+  const page = { page: 35, text: 'Continuaremos luchando contra la LGTBIfobia.' };
+  for (const mode of ['analysis', 'excerpts']) {
+    assert.deepEqual(search('lgtb', [page], { mode }), [{ ...page, section: undefined, related: true }]);
+  }
+  const generic = { page: 36, text: 'Garantizaremos la igualdad de trato de las mujeres.' };
+  assert.deepEqual(search('lgtb', [generic]), []);
+  const rights = { page: 37, text: 'Presentaremos un plan de igualdad para las personas LGTBI.' };
+  assert.deepEqual(search('lgtbifobia', [page, rights]).map(({ page }) => page), [35]);
+});
