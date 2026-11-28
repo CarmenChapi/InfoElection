@@ -16,7 +16,7 @@ export async function comparePrograms(programs, topic, mode) {
     proposals: [],
   })));
 
-  if (mode === 'analysis') await extractProposals(topic, results);
+  if (mode === 'analysis') await extractProposals(topic, results, query);
 
   return { topic, mode, programs: results };
 }

@@ -148,16 +148,23 @@
       "pensión",
       "pensiones",
       "jubilación",
+      "jubilación anticipada",
       "jubilados",
       "pensionistas",
       "seguridad social",
       "cotizaciones",
       "pensionista"
     ],
+    "distinctMeanings": ["pensión de alimentos", "pensiones de alimentos", "pensión alimenticia", "pensiones alimenticias"],
     "synonyms": [
       [
         "pensión",
         "pensiones"
+      ],
+      [
+        "jubilación anticipada",
+        "jubilaciones anticipadas",
+        "anticipar la jubilación"
       ]
     ]
   },
