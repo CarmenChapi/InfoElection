@@ -25,15 +25,32 @@ export type Comparison = {
   };
 };
 
-const apiOrigin = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const apiOrigin = import.meta.env.VITE_API_URL;
+const connectionError = 'No se pudo conectar con InfoElection. Inténtalo de nuevo.';
+const requestTimeout = 90_000;
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${apiOrigin}/api${path}`, init);
-  const data = await response.json().catch(() => null);
-  if (!response.ok || !data) {
-    throw new Error(data?.error || 'No se pudo conectar con InfoElection. Inténtalo de nuevo.');
+  const controller = new AbortController();
+  const callerSignal = init?.signal;
+  const cancel = () => controller.abort(callerSignal?.reason);
+  if (callerSignal?.aborted) cancel();
+  else callerSignal?.addEventListener('abort', cancel, { once: true });
+  const timeout = window.setTimeout(() => {
+    controller.abort(new Error('La consulta tardó demasiado. Inténtalo de nuevo.'));
+  }, requestTimeout);
+
+  try {
+    const response = await fetch(`${apiOrigin}/api${path}`, { ...init, signal: controller.signal });
+    const data = await response.json().catch(() => null);
+    if (controller.signal.aborted) throw controller.signal.reason;
+    if (!response.ok || !data) {
+      throw new Error(typeof data?.error === 'string' && data.error ? data.error : connectionError);
+    }
+    return data as T;
+  } finally {
+    window.clearTimeout(timeout);
+    callerSignal?.removeEventListener('abort', cancel);
   }
-  return data as T;
 }
 
 export function pdfUrl(id: string, page?: number) {
@@ -46,7 +63,7 @@ export function programYear(program: Program) {
 
 export function errorMessage(error: unknown) {
   if (!(error instanceof Error) || error instanceof TypeError) {
-    return 'No se pudo conectar con InfoElection. Inténtalo de nuevo.';
+    return connectionError;
   }
   return error.message;
 }

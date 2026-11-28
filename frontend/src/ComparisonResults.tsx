@@ -21,7 +21,8 @@ export function ComparisonResults({ topic, mode, programs, analysis }: Compariso
       {programs.length > 1 && (
         <nav className="result-navigation" aria-label="Resultados por formación">
           {programs.map(({ program }) => (
-            <a key={program.id} href={`#resultado-${program.id}`} aria-label={`Ir al resultado de ${program.party}`}>
+            <a key={program.id} href={`#resultado-${program.id}`}
+              aria-label={`${program.abbreviation} · Ir al resultado de ${program.party}`}>
               {program.abbreviation}
             </a>
           ))}
@@ -164,10 +165,11 @@ function EmptyResult({ program, analysis }: { program: Program; analysis: boolea
 }
 
 function PageReference({ program, page, showParty = false }: { program: Program; page: number; showParty?: boolean }) {
+  const label = `${showParty ? `${program.abbreviation} · ` : ''}Pág. ${page}`;
   return (
     <a className="claim-reference" href={pdfUrl(program.id, page)} target="_blank" rel="noreferrer"
-      aria-label={`Consultar la página ${page} del programa de ${program.party}. ${programYear(program)}`}>
-      {showParty && `${program.abbreviation} · `}Pág. {page}
+      aria-label={`${label} del programa de ${program.party}. ${programYear(program)}`}>
+      {label}
     </a>
   );
 }

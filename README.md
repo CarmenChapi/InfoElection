@@ -18,7 +18,7 @@ npm ci
 npm run dev
 ```
 
-El frontend escucha en `http://localhost:5173` y la API en `http://127.0.0.1:3001`. Vite reenvía las peticiones de `/api` al backend. Si solo necesitas la API, ejecuta `npm start` desde la raíz.
+El frontend escucha en `http://localhost:5173` y la API en `http://127.0.0.1:3001`. Vite reenvía las peticiones de `/api` al backend. Si solo necesitas la API, ejecuta `npm start` desde la raíz. [`frontend/.env.example`](frontend/.env.example) documenta `API_PROXY_TARGET` para cambiar el destino del proxy local.
 
 Para configurar el backend local, crea `backend/.env` a partir de [`backend/.env.example`](backend/.env.example). Los archivos de ejemplo contienen los nombres de las variables. Las credenciales se guardan en el archivo local ignorado por Git o en los secretos del servicio de despliegue.
 
@@ -48,6 +48,8 @@ npm run db:migrate -w backend
 ```
 
 Cada comparación completada intenta registrar una consulta mediante un incremento atómico en PostgreSQL. El contador agrupa variantes de mayúsculas y espacios. El ranking público se ordena por frecuencia descendente y, en caso de empate, por tema. Si PostgreSQL está sin configurar o no está disponible, las comparaciones siguen funcionando y las rutas de estadísticas responden con `503`.
+
+El frontend consulta hasta cuatro entradas. Con al menos cuatro temas distintos, muestra los tres más consultados antes de la metodología. Elegir uno rellena el comparador.
 
 ### Evidencia y consumo de IA
 
@@ -86,8 +88,18 @@ Ejecuta estos comandos desde la raíz.
 | `npm run test:db` | Migración, API de estadísticas, escrituras concurrentes, orden del ranking y continuidad de las comparaciones si falla el contador. |
 | `npm run build` | Comprobación de TypeScript y compilación en `frontend/dist`. |
 | `npm audit --omit=dev --workspace backend` | Avisos de seguridad de las dependencias de producción del backend. |
+| `npm audit --workspace frontend` | Avisos de seguridad del frontend y de sus herramientas de compilación. |
 
 Para `npm run test:db`, configura `TEST_DATABASE_URL` con una base PostgreSQL de pruebas cuyo usuario pueda crear esquemas. La suite crea y elimina un esquema propio, usa puertos libres y simula OpenAI. `npm test` se puede ejecutar sin PostgreSQL ni credenciales de OpenAI.
+
+Para revisar la compilación del frontend en local, arranca la API con `npm start` en una terminal. En otra terminal, compila y sirve el resultado desde la raíz.
+
+```sh
+npm run build
+npm run preview -w frontend
+```
+
+Abre `http://localhost:4173` y comprueba la selección de programas, una búsqueda semántica y sus enlaces a las páginas de los PDF. El botón de análisis con IA se habilita cuando el catálogo indica que la API ofrece ese modo.
 
 ## Despliegue
 
@@ -115,7 +127,17 @@ curl -fsS https://tu-api.onrender.com/api/programs
 
 ### Frontend en Cloudflare Pages
 
-Configura el proyecto desde la raíz del repositorio, con `npm run build` como comando de compilación y `frontend/dist` como directorio de salida. Añade `VITE_API_URL` con el origen HTTPS del backend, por ejemplo `https://tu-api.onrender.com`. La URL se integra al compilar. El origen publicado del frontend debe figurar en `CORS_ORIGIN` del backend. El directorio de salida también figura en [`wrangler.toml`](wrangler.toml). [Configuración de compilación de Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/build-configuration/)
+| Ajuste | Valor |
+| --- | --- |
+| Directorio raíz | Raíz del repositorio |
+| Comando de compilación | `npm run build` |
+| Directorio de salida | `frontend/dist`, también indicado en [`wrangler.toml`](wrangler.toml) |
+| Versión de Node.js | La indicada en [`.node-version`](.node-version) |
+| Variable de compilación | `VITE_API_URL=https://tu-api.onrender.com` |
+
+Usa el origen HTTPS de la API como `VITE_API_URL`, sin el sufijo `/api`. La compilación de Pages comprueba ese valor antes de generar archivos. Configúralo en producción y en las vistas previas que usen la API. La URL se incorpora al JavaScript público en cada compilación. Las credenciales de OpenAI y Neon pertenecen al backend. [Configuración de compilación de Pages](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Variables de Vite](https://vite.dev/guide/env-and-mode)
+
+Añade el origen publicado del frontend a `CORS_ORIGIN` en la API. Si usas varios dominios o vistas previas, añade sus orígenes exactos separados por comas. [`frontend/public/_headers`](frontend/public/_headers) aplica en Pages la política contra la incrustación en marcos y la caché de los recursos con huella de compilación. [Cabeceras de Pages](https://developers.cloudflare.com/pages/configuration/headers/)
 
 ## Documentos y almacenamiento
 
