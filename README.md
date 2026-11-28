@@ -114,15 +114,15 @@ Crea un servicio web Node.js con [`render.yaml`](render.yaml) o usa esta configu
 | Comando de arranque | `npm start` |
 | Ruta de salud | `/api/health` |
 | Entorno | `NODE_ENV=production` y `TRUST_PROXY=1` |
-| Origen del frontend | `CORS_ORIGIN=https://tu-sitio.pages.dev` |
+| Origen del frontend | `CORS_ORIGIN=https://infoelection.pages.dev` |
 
 Configura `OPENAI_API_KEY` y la `DATABASE_URL` agrupada de Neon como secretos del servicio si habilitas esas funciones. En el plan gratuito, ejecuta la migración desde tu equipo con la URL directa de Neon. Render ofrece comandos de predespliegue en los servicios de pago. [Fases del despliegue en Render](https://render.com/docs/deploys)
 
 Después del despliegue, comprueba el estado y el catálogo con la URL pública del servicio.
 
 ```sh
-curl -fsS https://tu-api.onrender.com/api/health
-curl -fsS https://tu-api.onrender.com/api/programs
+curl -fsS https://infoelection-api.onrender.com/api/health
+curl -fsS https://infoelection-api.onrender.com/api/programs
 ```
 
 ### Frontend en Cloudflare Pages
@@ -133,9 +133,10 @@ curl -fsS https://tu-api.onrender.com/api/programs
 | Comando de compilación | `npm run build` |
 | Directorio de salida | `frontend/dist`, también indicado en [`wrangler.toml`](wrangler.toml) |
 | Versión de Node.js | La indicada en [`.node-version`](.node-version) |
-| Variable de compilación | `VITE_API_URL=https://tu-api.onrender.com` |
+| API por defecto | `https://infoelection-api.onrender.com` |
+| Variable opcional | `VITE_API_URL` para usar otro origen HTTPS |
 
-Usa el origen HTTPS de la API como `VITE_API_URL`, sin el sufijo `/api`. La compilación de Pages comprueba ese valor antes de generar archivos. Configúralo en producción y en las vistas previas que usen la API. La URL se incorpora al JavaScript público en cada compilación. Las credenciales de OpenAI y Neon pertenecen al backend. [Configuración de compilación de Pages](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Variables de Vite](https://vite.dev/guide/env-and-mode)
+Cloudflare Pages usa por defecto la API de InfoElection en Render. Si quieres usar otro backend en producción o en las vistas previas, configura `VITE_API_URL` con su origen HTTPS, sin el sufijo `/api`. La URL se incorpora al JavaScript público en cada compilación. Las credenciales de OpenAI y Neon pertenecen al backend. [Configuración de compilación de Pages](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Variables de Vite](https://vite.dev/guide/env-and-mode)
 
 Añade el origen publicado del frontend a `CORS_ORIGIN` en la API. Si usas varios dominios o vistas previas, añade sus orígenes exactos separados por comas. [`frontend/public/_headers`](frontend/public/_headers) aplica en Pages la política contra la incrustación en marcos y la caché de los recursos con huella de compilación. [Cabeceras de Pages](https://developers.cloudflare.com/pages/configuration/headers/)
 
