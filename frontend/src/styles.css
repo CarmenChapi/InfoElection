@@ -243,7 +243,16 @@ section[id] { scroll-margin-top: 1.5rem; }
 .result-card h4 { overflow-wrap: anywhere; }
 summary { font-size: .95rem; font-weight: 800; color: var(--secondary); }
 
+.popular-topics { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1.35rem; margin-top: 2rem; padding: .9rem clamp(1rem, 3vw, 1.75rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--ink-dark); }
+.popular-topics h2 { font-size: 1.05rem; font-weight: 850; }
+.popular-topics-list { display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; max-width: 100%; }
+.popular-topics-list li { min-width: 0; max-width: 100%; }
+.popular-topics-list .topic-chip { min-height: 2rem; }
+.popular-topics-list .topic-chip:hover:not([aria-disabled='true']) { border-color: var(--secondary); color: var(--secondary); }
+.popular-topics-list .topic-chip[aria-disabled='true'] { opacity: .65; cursor: wait; }
+
 .method-section { margin-top: 3.15rem; padding: clamp(1rem, 3vw, 1.75rem); border: 1px solid var(--line); border-radius: 1.2rem; background: var(--ink-dark); }
+.popular-topics + .method-section { margin-top: 1.4rem; }
 .method-item { padding-top: .8rem; border-top: 1px solid var(--line); }
 .method-item svg, .method-notes h3 svg { color: var(--accent); }
 .method-item h3 { margin: .6rem 0 .25rem; font-size: 1.05rem; font-weight: 850; }

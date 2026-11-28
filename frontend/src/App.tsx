@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { errorMessage, pdfUrl, programYear, request } from './api';
 import type { Catalog, Program } from './api';
 import { ComparisonPanel } from './ComparisonPanel';
+import { PopularTopics } from './PopularTopics';
 import { TopicCarousel } from './TopicCarousel';
 
 const spanishCollation = new Intl.Collator('es', { sensitivity: 'base' });
@@ -21,6 +22,7 @@ export function App() {
   const [selected, setSelected] = useState<string[]>([]);
   const [topic, setTopic] = useState('');
   const [busy, setBusy] = useState(false);
+  const [completedQueries, setCompletedQueries] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -160,7 +162,10 @@ export function App() {
         </section>
 
         <ComparisonPanel programs={programs} selected={selected} toggle={toggle} topic={topic} setTopic={setTopic} busy={busy} setBusy={setBusy}
+          completedQueries={completedQueries} onQueryComplete={() => setCompletedQueries((count) => count + 1)}
           catalogLoading={!catalog && !catalogError} analysisAvailable={catalog?.analysisAvailable ?? false} />
+
+        <PopularTopics completedQueries={completedQueries} busy={busy} onSelect={setTopic} />
 
         <section id="metodologia" className="method-section" aria-labelledby="method-title">
           <h2 className="section-title" id="method-title">¿Cómo funciona InfoElection?</h2>
