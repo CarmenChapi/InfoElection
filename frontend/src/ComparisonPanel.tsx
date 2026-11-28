@@ -37,10 +37,10 @@ export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, b
     result.programs.some(({ program }) => !selected.includes(program.id))
   );
   const catalogStatus = catalogLoading ? 'Cargando programas…'
-    : programs.length > 0 && !analysisAvailable ? 'El análisis con IA no está disponible. Puedes buscar fragmentos.' : '';
+    : programs.length > 0 && !analysisAvailable ? 'El análisis con IA no está disponible. Puedes usar la búsqueda semántica.' : '';
   let queryStatus = '';
   if (busy) {
-    queryStatus = currentMode === 'analysis' ? 'Seleccionando citas de los programas…' : 'Buscando fragmentos en los programas…';
+    queryStatus = currentMode === 'analysis' ? 'Analizando las propuestas de los programas…' : 'Buscando fragmentos en los programas…';
     if (previousResult) queryStatus += ' Se muestran los resultados de la consulta anterior.';
   } else if (previousResult) {
     queryStatus = 'Se muestran los resultados de la consulta anterior.';
@@ -119,12 +119,12 @@ export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, b
                 <button className="button button-outline" type="submit" disabled={!ready} aria-disabled={busy || undefined}
                   aria-describedby="comparison-modes">
                   {busy && currentMode === 'excerpts' ? <LoaderCircle size={18} className="animate-spin" /> : <Search size={18} />}
-                  {busy && currentMode === 'excerpts' ? 'Buscando…' : 'Buscar fragmentos'}
+                  {busy && currentMode === 'excerpts' ? 'Buscando…' : 'Búsqueda semántica'}
                 </button>
               </div>
             </div>
             <p id="comparison-modes" className="muted mt-2 text-sm">
-              <strong>Comparar con IA</strong> selecciona hasta tres citas por programa. <strong>Buscar fragmentos</strong> muestra los pasajes recuperados del PDF.
+              <strong>Comparar con IA</strong> resume y contrasta las propuestas. <strong>Búsqueda semántica</strong> muestra los textos originales y sus páginas.
             </p>
             {catalogStatus && <p id="analysis-status" className="muted mt-2 text-sm" role="status">{catalogStatus}</p>}
             <div className="mt-3">
@@ -167,7 +167,7 @@ export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, b
         {result && <a className="text-link" href="#resultados-comparacion">Ir a resultados</a>}
       </div>
       {result && (
-        <ComparisonResults key={completedQueries} topic={result.topic} mode={result.mode} programs={orderedResults} />
+        <ComparisonResults key={completedQueries} {...result} programs={orderedResults} />
       )}
     </section>
   );

@@ -40,11 +40,12 @@ const mockOpenAI = createServer(async (req, res) => {
     return;
   }
 
-  const citations = Object.fromEntries(sources.map(({ key }) => [key, []]));
+  const documents = Object.fromEntries(sources.map(({ key }) => [key, []]));
+  const analysis = { documents, summary: [], similarities: [], differences: [] };
   res.end(JSON.stringify({
     object: 'response',
     status: 'completed',
-    output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(citations) }] }],
+    output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(analysis) }] }],
   }));
 });
 
@@ -162,8 +163,11 @@ describe('Estadísticas de temas con PostgreSQL', { timeout: 60_000 }, () => {
   });
 
   it('cuenta las comparaciones completadas y excluye las que fallan', async () => {
-    await compare('Vivienda');
-    await compare('Vivienda', { mode: 'analysis' });
+    const excerpts = await compare('Vivienda');
+    assert.equal(excerpts.analysis, undefined);
+    assert(excerpts.programs[0].excerpts.length > 0);
+    const analyzed = await compare('Vivienda', { mode: 'analysis' });
+    assert.deepEqual(analyzed.analysis, { summary: [], similarities: [], differences: [] });
     await compare('Sanidad', { mode: 'analysis', status: 502 });
     await compare('Pensiones', { programIds: ['desconocido'], status: 404 });
     await compare(' ', { status: 400 });

@@ -1,5 +1,5 @@
 import sectionIndex from '../pe/sections.json' with { type: 'json' };
-import { extractProposals } from './analysis.js';
+import { analyzePrograms } from './analysis.js';
 import { createSearchQuery, findExcerpts } from './search.js';
 import { programPages, publicProgram } from './store.js';
 import { programTopicIndex } from './topic-index.js';
@@ -16,7 +16,9 @@ export async function comparePrograms(programs, topic, mode) {
     proposals: [],
   })));
 
-  if (mode === 'analysis') await extractProposals(topic, results, query);
-
+  if (mode === 'analysis') {
+    const analysis = await analyzePrograms(topic, results, query);
+    return { topic, mode, programs: results, analysis };
+  }
   return { topic, mode, programs: results };
 }

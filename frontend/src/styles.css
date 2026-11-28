@@ -223,14 +223,20 @@ section[id] { scroll-margin-top: 1.5rem; }
 .result-navigation { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 .result-navigation a { display: inline-flex; align-items: center; min-height: 2.75rem; border: 1px solid var(--muted); border-radius: .55rem; padding-inline: .75rem; font-size: .875rem; font-weight: 850; }
 .result-navigation a:hover { border-color: var(--secondary); color: var(--secondary); }
-.result-overview { margin-top: 1rem; padding: .8rem .9rem; border-inline-start: 2px solid var(--secondary); border-radius: .45rem; background: var(--page); }
-.result-overview h5, .result-measures h5 { font-weight: 850; }
-.result-overview p { margin-top: .25rem; }
+.analysis-overview { display: grid; gap: .75rem; margin-top: 1rem; }
+.analysis-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .75rem; }
+.analysis-section { min-width: 0; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--ink-dark); overflow-wrap: anywhere; }
+.analysis-section h4, .result-measures h5, .evidence-group h5 { font-weight: 850; }
+.analysis-claims { display: grid; gap: .55rem; margin-top: .45rem; font-size: .92rem; }
+.claim-references { display: flex; flex-wrap: wrap; gap: 0 .8rem; }
+.claim-reference { display: inline-flex; align-items: center; min-height: 1.65rem; color: var(--secondary); font-size: .82rem; font-weight: 800; }
+.claim-reference:hover { text-decoration: underline; }
 .result-measures { margin-top: 1rem; overflow-wrap: anywhere; }
-.result-measures ul { display: grid; gap: .65rem; margin-top: .45rem; padding-inline-start: 1.2rem; list-style: disc; }
+.result-measures ul { display: grid; gap: .55rem; margin-top: .45rem; padding-inline-start: 1.2rem; list-style: disc; }
 .result-measures li::marker { color: var(--secondary); }
 .result-disclosure { margin-top: .85rem; border-top: 1px solid var(--line); }
 .result-disclosure summary { padding-block: .65rem; }
+.evidence-group + .evidence-group { margin-top: 1rem; }
 .result-disclosure .sources li:first-child { margin-top: .25rem; }
 .sources li { margin-top: .85rem; padding-top: .85rem; border-top: 1px solid var(--line); line-height: 1.6; }
 .sources blockquote { border-left: 2px solid var(--secondary-hover); padding-left: .7rem; margin-top: .4rem; color: var(--muted-on-dark); overflow-wrap: anywhere; }
