@@ -9,6 +9,7 @@ export type Program = {
 
 export type Catalog = { programs: Program[]; analysisAvailable: boolean };
 export type Mode = 'analysis' | 'excerpts';
+export type AnalysisClaim = { text: string; references: Array<{ programId: string; page: number }> };
 export type Comparison = {
   topic: string;
   mode: Mode;
@@ -16,8 +17,12 @@ export type Comparison = {
     program: Program;
     excerpts: Array<{ page: number; text: string; section?: string; related?: true }>;
     proposals: Array<{ page: number; text: string; evidence: string; section?: string }>;
-    summary?: string;
   }>;
+  analysis?: {
+    summary: AnalysisClaim[];
+    similarities: AnalysisClaim[];
+    differences: AnalysisClaim[];
+  };
 };
 
 const apiOrigin = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');

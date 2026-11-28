@@ -173,7 +173,7 @@ export function App() {
               La búsqueda usa palabras clave, sinónimos y temas relacionados para encontrar fragmentos en los programas.
             </MethodItem>
             <MethodItem icon={ShieldCheck} title="Información verificable">
-              La IA selecciona hasta tres citas de medidas explícitas por programa. Cada cita se comprueba con el texto del programa y enlaza a la página del PDF original.
+              La IA resume las medidas encontradas y compara las propuestas. Cada afirmación enlaza a sus páginas de referencia y puedes abrir las citas cotejadas con el programa.
             </MethodItem>
           </div>
           <div className="method-notes">
