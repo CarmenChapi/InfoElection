@@ -1,36 +1,25 @@
-import {
-  BriefcaseBusiness, ChevronDown, Columns2, FileText, Globe, GraduationCap, HeartPulse,
-  House, Leaf, LoaderCircle, ReceiptText, Search, Sparkles, Wallet,
-} from 'lucide-react';
+import { ChevronDown, Columns2, FileText, LoaderCircle, Search, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { errorMessage, programYear, request } from './api';
 import type { Comparison, Mode, Program } from './api';
 import { ComparisonResults } from './ComparisonResults';
+import { suggestedTopics } from './topics';
 
-const suggestedTopics = [
-  { name: 'Vivienda', icon: House },
-  { name: 'Sanidad', icon: HeartPulse },
-  { name: 'Empleo', icon: BriefcaseBusiness },
-  { name: 'Educación', icon: GraduationCap },
-  { name: 'Pensiones', icon: Wallet },
-  { name: 'Impuestos', icon: ReceiptText },
-  { name: 'Inmigración', icon: Globe },
-  { name: 'Medio ambiente', icon: Leaf },
-];
 const topicIcons = new Map(suggestedTopics.map(({ name, icon }) => [name.toLocaleLowerCase('es'), icon]));
 const popularTopicLimit = 3;
 
-export function ComparisonPanel({ programs, selected, toggle, busy, setBusy, catalogLoading, analysisAvailable }: {
+export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, busy, setBusy, catalogLoading, analysisAvailable }: {
   programs: Program[];
   selected: string[];
   toggle: (id: string) => void;
+  topic: string;
+  setTopic: (topic: string) => void;
   busy: boolean;
   setBusy: (busy: boolean) => void;
   catalogLoading: boolean;
   analysisAvailable: boolean;
 }) {
-  const [topic, setTopic] = useState('');
   const [result, setResult] = useState<Comparison | null>(null);
   const [error, setError] = useState('');
   const [currentMode, setCurrentMode] = useState<Mode>('excerpts');

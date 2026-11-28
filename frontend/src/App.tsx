@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { errorMessage, pdfUrl, programYear, request } from './api';
 import type { Catalog, Program } from './api';
 import { ComparisonPanel } from './ComparisonPanel';
+import { TopicCarousel } from './TopicCarousel';
 
 const spanishCollation = new Intl.Collator('es', { sensitivity: 'base' });
 // Totales estatales por candidatura publicados en el BOE. PSC-PSOE figura por separado.
@@ -18,6 +19,7 @@ export function App() {
   const [retry, setRetry] = useState(0);
   const [order, setOrder] = useState<'congress-2023' | 'alphabetical'>('congress-2023');
   const [selected, setSelected] = useState<string[]>([]);
+  const [topic, setTopic] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -105,6 +107,8 @@ export function App() {
           </li>
         </ul>
 
+        <TopicCarousel onSelect={setTopic} busy={busy} />
+
         <section id="programas" aria-labelledby="program-title" className="catalog-section">
           <h2 className="section-title" id="program-title">Programas electorales</h2>
           <p className="muted mt-2">Selecciona los partidos cuyas propuestas quieres comparar o consulta sus programas originales.</p>
@@ -155,7 +159,7 @@ export function App() {
           )}
         </section>
 
-        <ComparisonPanel programs={programs} selected={selected} toggle={toggle} busy={busy} setBusy={setBusy}
+        <ComparisonPanel programs={programs} selected={selected} toggle={toggle} topic={topic} setTopic={setTopic} busy={busy} setBusy={setBusy}
           catalogLoading={!catalog && !catalogError} analysisAvailable={catalog?.analysisAvailable ?? false} />
 
         <section id="metodologia" className="method-section" aria-labelledby="method-title">
