@@ -6,10 +6,8 @@ import type { Comparison, Mode, Program } from './api';
 import { ComparisonResults } from './ComparisonResults';
 import { suggestedTopics } from './topics';
 
-const topicIcons = new Map(suggestedTopics.map(({ name, icon }) => [name.toLocaleLowerCase('es'), icon]));
-const popularTopicLimit = 3;
-
-export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, busy, setBusy, catalogLoading, analysisAvailable }: {
+export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, busy, setBusy, catalogLoading, analysisAvailable,
+  completedQueries, onQueryComplete }: {
   programs: Program[];
   selected: string[];
   toggle: (id: string) => void;
@@ -19,16 +17,15 @@ export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, b
   setBusy: (busy: boolean) => void;
   catalogLoading: boolean;
   analysisAvailable: boolean;
+  completedQueries: number;
+  onQueryComplete: () => void;
 }) {
   const [result, setResult] = useState<Comparison | null>(null);
   const [error, setError] = useState('');
   const [currentMode, setCurrentMode] = useState<Mode>('excerpts');
-  const [popularTopics, setPopularTopics] = useState<string[]>([]);
-  const [completedQueries, setCompletedQueries] = useState(0);
   const topicLength = topic.trim().length;
   const ready = selected.length > 0 && topicLength >= 2 && topicLength <= 80;
   const normalizedTopic = topic.trim().replace(/\s+/gu, ' ').toLocaleLowerCase('es').normalize('NFC');
-  const displayedTopics = popularTopics.length ? popularTopics : suggestedTopics.map(({ name }) => name);
   const resultsById = new Map(result?.programs.map((entry) => [entry.program.id, entry]));
   const orderedResults = programs.map(({ id }) => resultsById.get(id)).filter((entry) => entry !== undefined);
   const previousResult = result !== null && (
@@ -51,19 +48,6 @@ export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, b
 
   useEffect(() => { setError(''); }, [selected, topic]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    request<{ topics: { topic: string }[] }>(`/statistics/topics/top?limit=${popularTopicLimit}`, {
-      signal: controller.signal,
-      cache: 'no-store',
-    })
-      .then(({ topics }) => {
-        if (!controller.signal.aborted) setPopularTopics(topics.slice(0, popularTopicLimit).map(({ topic }) => topic));
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [completedQueries]);
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void compare('excerpts');
@@ -82,7 +66,7 @@ export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, b
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ programIds, topic, mode }),
       }));
-      setCompletedQueries((count) => count + 1);
+      onQueryComplete();
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {
@@ -128,16 +112,12 @@ export function ComparisonPanel({ programs, selected, toggle, topic, setTopic, b
             </p>
             {catalogStatus && <p id="analysis-status" className="muted mt-2 text-sm" role="status">{catalogStatus}</p>}
             <div className="mt-3">
-              <p id="suggested-topics-label" className="field-label">
-                {popularTopics.length ? 'Temas más consultados' : 'Temas sugeridos'}
-              </p>
+              <p id="suggested-topics-label" className="field-label">Temas sugeridos</p>
               <div className="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="suggested-topics-label">
-                {displayedTopics.map((name) => {
-                  const key = name.toLocaleLowerCase('es');
-                  const Icon = topicIcons.get(key);
-                  return <button type="button" className="topic-chip" aria-pressed={normalizedTopic === key} disabled={busy}
-                    onClick={() => setTopic(name)} key={name}>{Icon && <Icon size={15} aria-hidden="true" />}{name}</button>;
-                })}
+                {suggestedTopics.map(({ name, icon: Icon }) => (
+                  <button type="button" className="topic-chip" aria-pressed={normalizedTopic === name.toLocaleLowerCase('es')} disabled={busy}
+                    onClick={() => setTopic(name)} key={name}><Icon size={15} aria-hidden="true" />{name}</button>
+                ))}
               </div>
             </div>
           </div>
